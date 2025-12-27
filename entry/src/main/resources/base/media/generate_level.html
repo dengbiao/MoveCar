@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoveCar 关卡生成器</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+            --cell-size: 56px;
+            --border-radius: 10px;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow: auto;
+        }
+        
+        .app-container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            display: flex;
+            max-width: 1400px;
+            width: 100%;
+            height: calc(100vh - 32px);
+            min-height: 700px;
+            overflow: hidden;
+        }
+        
+        /* 左侧 - 棋盘区 */
+        .board-section {
+            flex: 0 0 420px;
+            background: var(--gray-50);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            border-right: 1px solid var(--gray-200);
+        }
+        
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--gray-800);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .badge {
+            font-size: 11px;
+            padding: 2px 8px;
+            background: var(--primary);
+            color: white;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+        
+        .grid-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(6, var(--cell-size));
+            grid-template-rows: repeat(6, var(--cell-size));
+            background: var(--gray-700);
+            border-radius: var(--border-radius);
+            padding: 4px;
+            gap: 2px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            position: relative;
+            transition: background 0.3s;
+        }
+        
+        /* 参考模式下的棋盘样式 */
+        .grid.reference-mode {
+            background: rgba(31, 41, 55, 0.4) !important;
+        }
+        
+        .grid.reference-mode .cell {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .grid-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: 100% 100%;
+            background-position: center;
+            pointer-events: none;
+            border-radius: var(--border-radius);
+            z-index: 0;
+        }
+
+        .cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            background: var(--gray-600);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .cell:hover { 
+            background: var(--gray-500);
+            transform: scale(1.05);
+        }
+        
+        .car {
+            position: absolute;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: white;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border: 2px solid rgba(255,255,255,0.3);
+            z-index: 5;
+        }
+        
+        .car:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+        }
+        
+        .car.target {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%) !important;
+            border: 2px solid #fff;
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.6), 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        /* 中间 - 控制面板 */
+        .control-section {
+            flex: 0 0 280px;
+            background: white;
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            border-right: 1px solid var(--gray-200);
+        }
+        
+        .control-group {
+            background: var(--gray-50);
+            padding: 16px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--gray-200);
+        }
+        
+        .control-group-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-700);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .type-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        
+        .type-btn {
+            height: 56px;
+            background: white;
+            border: 2px solid var(--gray-300);
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            position: relative;
+        }
+        
+        .type-btn:hover {
+            border-color: var(--primary);
+            background: var(--gray-50);
+        }
+        
+        .type-btn.active {
+            border-color: var(--primary);
+            background: var(--primary);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        .type-btn.disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        
+        .type-icon {
+            background: var(--gray-400);
+            border-radius: 3px;
+        }
+        
+        .type-btn.active .type-icon {
+            background: white;
+        }
+        
+        .type-icon.h2 { width: 36px; height: 16px; }
+        .type-icon.h3 { width: 52px; height: 16px; }
+        .type-icon.v2 { width: 16px; height: 36px; }
+        .type-icon.v3 { width: 16px; height: 52px; }
+        
+        .type-label {
+            position: absolute;
+            bottom: 4px;
+            font-size: 10px;
+            color: var(--gray-500);
+            font-weight: 500;
+        }
+        
+        .type-btn.active .type-label {
+            color: white;
+        }
+        
+        .toggle-box {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border: 2px solid var(--warning);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .toggle-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+        }
+        
+        .toggle-box input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .toggle-text {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--gray-800);
+            flex: 1;
+        }
+        
+        .file-upload-area {
+            border: 2px dashed var(--gray-300);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            background: white;
+        }
+        
+        .file-upload-area input[type="file"] {
+            display: none;
+        }
+        
+        .upload-label {
+            display: block;
+            cursor: pointer;
+            color: var(--gray-600);
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+        
+        .file-name {
+            font-size: 11px;
+            color: var(--gray-500);
+            margin-top: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        /* 右侧 - 代码输出 */
+        .output-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--gray-900);
+            position: relative;
+        }
+        
+        .output-header {
+            padding: 16px 20px;
+            background: var(--gray-800);
+            border-bottom: 1px solid var(--gray-700);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .output-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-300);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .output-title::before {
+            content: '';
+            width: 12px;
+            height: 12px;
+            background: var(--success);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--success);
+        }
+        
+        .code-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        pre {
+            flex: 1;
+            padding: 20px;
+            margin: 0;
+            overflow: auto;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #e5e7eb;
+            background: var(--gray-900);
+        }
+        
+        pre::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        pre::-webkit-scrollbar-track {
+            background: var(--gray-800);
+        }
+        
+        pre::-webkit-scrollbar-thumb {
+            background: var(--gray-600);
+            border-radius: 4px;
+        }
+        
+        pre::-webkit-scrollbar-thumb:hover {
+            background: var(--gray-500);
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        
+        .btn-secondary {
+            background: var(--gray-600);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: var(--gray-700);
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+        
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+        
+        .btn-full {
+            width: 100%;
+        }
+        
+        #upload-canvas { display: none; }
+        
+        /* 缩略图滚动条 */
+        #levelThumbnails::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        #levelThumbnails::-webkit-scrollbar-track {
+            background: var(--gray-200);
+            border-radius: 3px;
+        }
+        
+        #levelThumbnails::-webkit-scrollbar-thumb {
+            background: var(--gray-400);
+            border-radius: 3px;
+        }
+        
+        #levelThumbnails::-webkit-scrollbar-thumb:hover {
+            background: var(--gray-500);
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 1200px) {
+            .app-container {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .board-section,
+            .control-section {
+                flex: none;
+                border-right: none;
+                border-bottom: 1px solid var(--gray-200);
+            }
+            
+            .output-section {
+                min-height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 左侧：棋盘区域 -->
+        <div class="board-section">
+            <div class="section-header">
+                <div class="section-title">
+                    🎮 游戏棋盘
+                    <span class="badge" id="car-count">0 辆车</span>
+                </div>
+            </div>
+            
+            <div class="grid-container">
+                <div class="grid" id="grid">
+                    <script>
+                        for(let i=0; i<36; i++) {
+                            document.write(`<div class="cell" onclick="addCarAt(${i%6}, ${Math.floor(i/6)})"></div>`);
+                        }
+                    </script>
+                </div>
+            </div>
+            
+            <div class="quick-actions">
+                <button class="btn btn-danger btn-full" onclick="clearAll()">🗑️ 清空棋盘</button>
+            </div>
+        </div>
+        
+        <!-- 中间：控制面板 -->
+        <div class="control-section">
+            <div class="control-group">
+                <div class="control-group-title">🚗 选择车型</div>
+                <div class="type-grid">
+                    <div class="type-btn active" onclick="setType(2, 0, 0)" title="横向 2格">
+                        <div class="type-icon h2"></div>
+                        <span class="type-label">横 2</span>
+                    </div>
+                    <div class="type-btn" onclick="setType(3, 0, 1)" title="横向 3格">
+                        <div class="type-icon h3"></div>
+                        <span class="type-label">横 3</span>
+                    </div>
+                    <div class="type-btn" onclick="setType(2, 1, 2)" title="纵向 2格">
+                        <div class="type-icon v2"></div>
+                        <span class="type-label">纵 2</span>
+                    </div>
+                    <div class="type-btn" onclick="setType(3, 1, 3)" title="纵向 3格">
+                        <div class="type-icon v3"></div>
+                        <span class="type-label">纵 3</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <div class="control-group-title">⭐ 特殊设置</div>
+                <label class="toggle-box">
+                    <input type="checkbox" id="is-target" onchange="toggleTarget(this.checked)">
+                    <span class="toggle-text">设为目标车辆（警车）</span>
+                </label>
+            </div>
+            
+            <div class="control-group">
+                <div class="control-group-title">🖼️ 参考图辅助</div>
+                <div style="font-size: 11px; color: var(--gray-600); line-height: 1.5; margin-bottom: 12px;">
+                    上传包含多个关卡的图片，自动切割成单个关卡，作为半透明背景参考
+                </div>
+                <div class="file-upload-area">
+                    <input type="file" id="imageInput" accept="image/*" onchange="handleImageUpload(this)">
+                    <label for="imageInput" class="upload-label">
+                        📁 上传关卡集合图
+                    </label>
+                    <div class="file-name" id="fileName">未选择文件</div>
+                </div>
+                <div id="sliceControls" style="display: none; margin-top: 12px;">
+                    <div style="font-size: 12px; margin-bottom: 8px; color: var(--gray-700);">
+                        <strong>切割设置</strong>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                        <div>
+                            <label style="font-size: 11px; color: var(--gray-600);">行数</label>
+                            <input type="number" id="sliceRows" value="5" min="1" max="10" 
+                                   style="width: 100%; padding: 6px; border: 1px solid var(--gray-300); border-radius: 4px;">
+                        </div>
+                        <div>
+                            <label style="font-size: 11px; color: var(--gray-600);">列数</label>
+                            <input type="number" id="sliceCols" value="5" min="1" max="10"
+                                   style="width: 100%; padding: 6px; border: 1px solid var(--gray-300); border-radius: 4px;">
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                        <button class="btn btn-primary" onclick="sliceImage()" style="font-size: 11px;">
+                            ✂️ 均匀切割
+                        </button>
+                        <button class="btn btn-secondary" onclick="smartDetectLevels()" style="font-size: 11px; background: #6366f1;">
+                            ✨ 智能识别
+                        </button>
+                    </div>
+                </div>
+                <div id="levelThumbnails" style="display: none; margin-top: 12px; max-height: 200px; overflow-y: auto;">
+                    <div style="font-size: 12px; margin-bottom: 8px; color: var(--gray-700);">
+                        <strong>选择关卡作为参考</strong>
+                    </div>
+                    <div id="thumbnailGrid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+                        <!-- 缩略图将在这里显示 -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="control-group" id="opacityControl" style="display: none;">
+                <div class="control-group-title">🎨 背景透明度</div>
+                <input type="range" id="opacitySlider" min="0" max="100" value="30" 
+                       oninput="updateBackgroundOpacity(this.value)"
+                       style="width: 100%; cursor: pointer;">
+                <div style="text-align: center; font-size: 12px; color: var(--gray-600); margin-top: 4px;">
+                    <span id="opacityValue">30</span>%
+                </div>
+                <button class="btn btn-secondary btn-full" onclick="clearBackground()" style="margin-top: 8px; font-size: 12px;">
+                    🗑️ 清除背景图
+                </button>
+            </div>
+            
+            <div class="control-group">
+                <div class="control-group-title">💡 快速开始</div>
+                <button class="btn btn-secondary btn-full" onclick="loadSampleLevel()">
+                    📝 加载示例关卡
+                </button>
+            </div>
+        </div>
+        
+        <!-- 右侧：代码输出 -->
+        <div class="output-section">
+            <div class="output-header">
+                <div class="output-title">ArkTS 代码</div>
+                <div class="code-actions">
+                    <button class="btn btn-primary btn-small" onclick="copyCode()">📋 复制代码</button>
+                </div>
+            </div>
+            <pre id="codeOutput"></pre>
+        </div>
+    </div>
+    
+    <canvas id="upload-canvas"></canvas>
+    
+    <script>
+        let cars = [];
+        let currentConfig = { len: 2, dir: 0, isTarget: false };
+        const colors = ['#10b981', '#8b5cf6', '#3b82f6', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
+        let uploadedImage = null;
+        let slicedLevels = [];
+        
+        function setType(len, dir, idx) {
+            currentConfig.len = len;
+            currentConfig.dir = dir;
+            const items = document.querySelectorAll('.type-btn');
+            items.forEach((item, i) => {
+                item.classList.toggle('active', i === idx);
+            });
+        }
+        
+        function toggleTarget(val) {
+            currentConfig.isTarget = val;
+            const items = document.querySelectorAll('.type-btn');
+            if (val) {
+                items[1].classList.add('disabled');
+                items[3].classList.add('disabled');
+                if (currentConfig.len === 3) setType(2, 0, 0);
+            } else {
+                items[1].classList.remove('disabled');
+                items[3].classList.remove('disabled');
+            }
+        }
+        
+        function addCarAt(x, y) {
+            const hitIdx = cars.findIndex(c => {
+                for(let i=0; i<c.length; i++) {
+                    let cx = c.direction === 0 ? c.x + i : c.x;
+                    let cy = c.direction === 1 ? c.y + i : c.y;
+                    if(cx === x && cy === y) return true;
+                }
+                return false;
+            });
+            
+            if (hitIdx !== -1) {
+                cars.splice(hitIdx, 1);
+                render();
+                return;
+            }
+            
+            if (currentConfig.dir === 0 && x + currentConfig.len > 6) return;
+            if (currentConfig.dir === 1 && y + currentConfig.len > 6) return;
+            
+            if (currentConfig.isTarget && cars.some(c => c.isTarget)) {
+                alert("⚠️ 只能有一个目标车辆！");
+                return;
+            }
+            
+            const newCar = {
+                id: currentConfig.isTarget ? 10 : (cars.length + 1),
+                x, y,
+                length: currentConfig.len,
+                direction: currentConfig.dir,
+                isTarget: currentConfig.isTarget,
+                imageRes: currentConfig.isTarget ? '1_2_10' : `1_${currentConfig.len}_${(cars.length % 5) + 1}`,
+                color: currentConfig.isTarget ? '#fbbf24' : colors[cars.length % colors.length]
+            };
+            
+            cars.push(newCar);
+            render();
+        }
+        
+        function render() {
+            const grid = document.getElementById('grid');
+            grid.querySelectorAll('.car').forEach(el => el.remove());
+            
+            cars.forEach(car => {
+                const el = document.createElement('div');
+                el.className = `car ${car.isTarget ? 'target' : ''}`;
+                const cellSize = 56;
+                const gap = 2;
+                const padding = 4;
+                el.style.left = `${padding + car.x * (cellSize + gap)}px`;
+                el.style.top = `${padding + car.y * (cellSize + gap)}px`;
+                el.style.width = `${(car.direction === 0 ? car.length : 1) * cellSize + (car.direction === 0 ? (car.length - 1) * gap : 0) - 4}px`;
+                el.style.height = `${(car.direction === 1 ? car.length : 1) * cellSize + (car.direction === 1 ? (car.length - 1) * gap : 0) - 4}px`;
+                el.style.backgroundColor = car.color;
+                el.innerHTML = car.isTarget ? '🚓' : '';
+                
+                el.onclick = (e) => {
+                    e.stopPropagation();
+                    cars = cars.filter(c => c.id !== car.id);
+                    render();
+                };
+                
+                grid.appendChild(el);
+            });
+            updateCode();
+            updateCarCount();
+        }
+        
+        function updateCarCount() {
+            document.getElementById('car-count').textContent = `${cars.length} 辆车`;
+        }
+        
+        function updateCode() {
+            let code = `const levelCars: Car[] = [\n`;
+            cars.forEach(c => {
+                const dirStr = c.direction === 0 ? 'CarDirection.HORIZONTAL' : 'CarDirection.VERTICAL';
+                code += `  new Car(${c.id}, ${c.x}, ${c.y}, ${c.length}, ${dirStr}, $r('app.media.${c.imageRes}'), ${c.isTarget}, '${c.color}'),\n`;
+            });
+            code += `];\nlevels.push(new Level(NEXT_ID, '新关卡', levelCars, 10));`;
+            document.getElementById('codeOutput').innerText = code;
+        }
+        
+        // 图片上传处理
+        function handleImageUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            document.getElementById('fileName').textContent = file.name;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedImage = new Image();
+                uploadedImage.onload = function() {
+                    console.log(`图片加载成功: ${uploadedImage.width}x${uploadedImage.height}`);
+                    document.getElementById('sliceControls').style.display = 'block';
+                };
+                uploadedImage.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // 切割图片
+        async function sliceImage() {
+            if (!uploadedImage) {
+                alert('⚠️ 请先上传图片');
+                return;
+            }
+            
+            const rows = parseInt(document.getElementById('sliceRows').value);
+            const cols = parseInt(document.getElementById('sliceCols').value);
+            
+            if (rows < 1 || cols < 1 || rows > 10 || cols > 10) {
+                alert('⚠️ 行数和列数必须在1-10之间');
+                return;
+            }
+            
+            // 如果是 5x5 的默认设置，尝试进行一些自动对齐
+            console.log(`开始切割图片: ${rows}行 x ${cols}列`);
+            
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // 改进：增加边缘检测的自动切割尝试
+            const levelWidth = uploadedImage.width / cols;
+            const levelHeight = uploadedImage.height / rows;
+            
+            // 给每个格子一点点 margin，避开边缘的文字
+            const cropMargin = 0.05; 
+            
+            slicedLevels = [];
+            const thumbnailGrid = document.getElementById('thumbnailGrid');
+            thumbnailGrid.innerHTML = '';
+            
+            for (let row = 0; row < rows; row++) {
+                for (let col = 0; col < cols; col++) {
+                    const sw = levelWidth * (1 - cropMargin * 2);
+                    const sh = levelHeight * (1 - cropMargin * 2);
+                    const sx = col * levelWidth + levelWidth * cropMargin;
+                    const sy = row * levelHeight + levelHeight * cropMargin;
+
+                    canvas.width = 400; // 统一大小
+                    canvas.height = 400;
+                    
+                    ctx.drawImage(
+                        uploadedImage,
+                        sx, sy, sw, sh,
+                        0, 0, 400, 400
+                    );
+                    
+                    const levelData = canvas.toDataURL('image/png');
+                    const levelIndex = row * cols + col;
+                    slicedLevels.push(levelData);
+                    
+                    // 创建缩略图
+                    const thumb = document.createElement('div');
+                    thumb.style.cssText = `
+                        border: 2px solid var(--gray-300);
+                        border-radius: 6px;
+                        padding: 4px;
+                        cursor: pointer;
+                        transition: all 0.2s;
+                        background: white;
+                    `;
+                    thumb.onmouseover = () => thumb.style.borderColor = 'var(--primary)';
+                    thumb.onmouseout = () => thumb.style.borderColor = 'var(--gray-300)';
+                    thumb.onclick = () => setBackgroundImage(levelIndex);
+                    
+                    const img = document.createElement('img');
+                    img.src = levelData;
+                    img.style.cssText = 'width: 100%; display: block; border-radius: 4px;';
+                    
+                    const label = document.createElement('div');
+                    label.textContent = `#${levelIndex + 1}`;
+                    label.style.cssText = 'text-align: center; font-size: 10px; color: var(--gray-600); margin-top: 2px;';
+                    
+                    thumb.appendChild(img);
+                    thumb.appendChild(label);
+                    thumbnailGrid.appendChild(thumb);
+                }
+            }
+            
+            document.getElementById('levelThumbnails').style.display = 'block';
+            alert(`✅ 成功切割 ${slicedLevels.length} 个关卡！\n\n点击缩略图选择关卡作为参考背景`);
+        }
+        
+        // 设置背景图片
+        function setBackgroundImage(index) {
+            if (index < 0 || index >= slicedLevels.length) return;
+            
+            let bgLayer = document.querySelector('.grid-background');
+            if (!bgLayer) {
+                bgLayer = document.createElement('div');
+                bgLayer.className = 'grid-background';
+                document.getElementById('grid').prepend(bgLayer);
+            }
+            
+            bgLayer.style.backgroundImage = `url(${slicedLevels[index]})`;
+            updateBackgroundOpacity(document.getElementById('opacitySlider').value);
+            
+            document.getElementById('opacityControl').style.display = 'block';
+            console.log(`已设置关卡 #${index + 1} 作为参考背景`);
+        }
+        
+        // 更新背景透明度
+        function updateBackgroundOpacity(value) {
+            const bgLayer = document.querySelector('.grid-background');
+            const grid = document.getElementById('grid');
+            if (bgLayer) {
+                bgLayer.style.opacity = value / 100;
+            }
+            // 当背景透明度大于0时，开启参考模式（棋盘变透明）
+            if (bgLayer && value > 0) {
+                grid.classList.add('reference-mode');
+            } else {
+                grid.classList.remove('reference-mode');
+            }
+            document.getElementById('opacityValue').textContent = value;
+        }
+        
+        // 智能识别关卡（自动寻边）
+        async function smartDetectLevels() {
+            if (!uploadedImage) return alert('⚠️ 请先上传图片');
+            
+            console.log('开始智能识别关卡区域...');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = uploadedImage.width;
+            canvas.height = uploadedImage.height;
+            ctx.drawImage(uploadedImage, 0, 0);
+            
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            // 1. 水平和垂直投影扫描（寻找黑线/深色区域）
+            const hProj = new Array(height).fill(0);
+            const vProj = new Array(width).fill(0);
+            
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const idx = (y * width + x) * 4;
+                    const r = data[idx];
+                    const g = data[idx+1];
+                    const b = data[idx+2];
+                    const brightness = (r + g + b) / 3;
+                    
+                    if (brightness < 180) { // 认为是有效线条/内容
+                        hProj[y]++;
+                        vProj[x]++;
+                    }
+                }
+            }
+            
+            // 2. 识别连续的区块
+            function findSegments(proj, threshold) {
+                const segments = [];
+                let start = -1;
+                for (let i = 0; i < proj.length; i++) {
+                    if (proj[i] > threshold) {
+                        if (start === -1) start = i;
+                    } else {
+                        if (start !== -1) {
+                            if (i - start > 100) { // 关卡通常比较大
+                                segments.push({start, end: i});
+                            }
+                            start = -1;
+                        }
+                    }
+                }
+                return segments;
+            }
+            
+            const hSegments = findSegments(hProj, width * 0.05);
+            const vSegments = findSegments(vProj, height * 0.05);
+            
+            if (hSegments.length === 0 || vSegments.length === 0) {
+                alert('⚠️ 智能识别失败，请尝试使用"均匀切割"');
+                return;
+            }
+            
+            console.log(`智能识别发现: ${hSegments.length} 行, ${vSegments.length} 列`);
+            
+            slicedLevels = [];
+            const thumbnailGrid = document.getElementById('thumbnailGrid');
+            thumbnailGrid.innerHTML = '';
+            
+            const sliceCanvas = document.createElement('canvas');
+            const sCtx = sliceCanvas.getContext('2d');
+            
+            hSegments.forEach((h, hIdx) => {
+                vSegments.forEach((v, vIdx) => {
+                    const w = v.end - v.start;
+                    const hl = h.end - h.start;
+                    
+                    // 过滤掉长宽比严重失调的区域
+                    const aspectRatio = w / hl;
+                    if (aspectRatio < 0.7 || aspectRatio > 1.3) return;
+                    
+                    sliceCanvas.width = 400;
+                    sliceCanvas.height = 400;
+                    
+                    // 稍微向内收缩一点点，避开可能的文字边缘
+                    const margin = Math.floor(w * 0.02);
+                    
+                    sCtx.drawImage(
+                        uploadedImage,
+                        v.start + margin, h.start + margin, w - margin * 2, hl - margin * 2,
+                        0, 0, 400, 400
+                    );
+                    
+                    const dataUrl = sliceCanvas.toDataURL('image/png');
+                    const levelIndex = slicedLevels.length;
+                    slicedLevels.push(dataUrl);
+                    
+                    const thumb = document.createElement('div');
+                    thumb.style.cssText = `
+                        border: 2px solid var(--gray-300);
+                        border-radius: 6px;
+                        padding: 4px;
+                        cursor: pointer;
+                        transition: all 0.2s;
+                        background: white;
+                    `;
+                    thumb.onclick = () => setBackgroundImage(levelIndex);
+                    
+                    const img = document.createElement('img');
+                    img.src = dataUrl;
+                    img.style.cssText = 'width: 100%; display: block; border-radius: 4px;';
+                    
+                    const label = document.createElement('div');
+                    label.textContent = `#${levelIndex + 1}`;
+                    label.style.cssText = 'text-align: center; font-size: 10px; color: var(--gray-600); margin-top: 2px;';
+                    
+                    thumb.appendChild(img);
+                    thumb.appendChild(label);
+                    thumbnailGrid.appendChild(thumb);
+                });
+            });
+            
+            if (slicedLevels.length === 0) {
+                alert('⚠️ 未能识别到符合比例的关卡区域，请尝试手动切割');
+            } else {
+                document.getElementById('levelThumbnails').style.display = 'block';
+                alert(`✅ 智能识别完成，共发现 ${slicedLevels.length} 个可能的关卡区域！`);
+            }
+        }
+        
+        // 清除背景
+        function clearBackground() {
+            const bgLayer = document.querySelector('.grid-background');
+            if (bgLayer) {
+                bgLayer.remove();
+            }
+            document.getElementById('opacityControl').style.display = 'none';
+            console.log('已清除参考背景');
+        }
+        
+        // 采样格子边缘的背景色（车辆卡片的边框颜色）
+        function sampleCellBorderColor(ctx, cellX, cellY, cellWidth, cellHeight) {
+            // 采样四条边的中点和四个角，共8个点
+            // 这些位置通常是车辆卡片的彩色背景
+            const samples = [];
+            const margin = cellWidth * 0.15; // 距离边缘15%的位置
+            
+            // 上边
+            samples.push(ctx.getImageData(Math.floor(cellX + cellWidth/2), Math.floor(cellY + margin), 1, 1).data);
+            // 下边
+            samples.push(ctx.getImageData(Math.floor(cellX + cellWidth/2), Math.floor(cellY + cellHeight - margin), 1, 1).data);
+            // 左边
+            samples.push(ctx.getImageData(Math.floor(cellX + margin), Math.floor(cellY + cellHeight/2), 1, 1).data);
+            // 右边
+            samples.push(ctx.getImageData(Math.floor(cellX + cellWidth - margin), Math.floor(cellY + cellHeight/2), 1, 1).data);
+            
+            // 四个角
+            samples.push(ctx.getImageData(Math.floor(cellX + margin), Math.floor(cellY + margin), 1, 1).data);
+            samples.push(ctx.getImageData(Math.floor(cellX + cellWidth - margin), Math.floor(cellY + margin), 1, 1).data);
+            samples.push(ctx.getImageData(Math.floor(cellX + margin), Math.floor(cellY + cellHeight - margin), 1, 1).data);
+            samples.push(ctx.getImageData(Math.floor(cellX + cellWidth - margin), Math.floor(cellY + cellHeight - margin), 1, 1).data);
+            
+            // 转换为颜色对象
+            const colors = samples.map(s => ({r: s[0], g: s[1], b: s[2]}));
+            
+            // 过滤掉白色/浅色（棋盘底色）
+            const nonWhiteColors = colors.filter(c => {
+                const brightness = (c.r + c.g + c.b) / 3;
+                return brightness < 240; // 不是纯白色
+            });
+            
+            // 如果没有彩色，说明是空格子
+            if (nonWhiteColors.length === 0) {
+                return null;
+            }
+            
+            // 使用出现最多的颜色（中位数）
+            const rValues = nonWhiteColors.map(c => c.r).sort((a, b) => a - b);
+            const gValues = nonWhiteColors.map(c => c.g).sort((a, b) => a - b);
+            const bValues = nonWhiteColors.map(c => c.b).sort((a, b) => a - b);
+            
+            const mid = Math.floor(nonWhiteColors.length / 2);
+            return {
+                r: rValues[mid],
+                g: gValues[mid],
+                b: bValues[mid]
+            };
+        }
+        
+        // 计算颜色的饱和度
+        function getColorSaturation(color) {
+            const max = Math.max(color.r, color.g, color.b);
+            const min = Math.min(color.r, color.g, color.b);
+            return max === 0 ? 0 : (max - min) / max;
+        }
+        
+        // 计算两个颜色的欧氏距离
+        function colorDistance(c1, c2) {
+            return Math.sqrt(
+                Math.pow(c1.r - c2.r, 2) +
+                Math.pow(c1.g - c2.g, 2) +
+                Math.pow(c1.b - c2.b, 2)
+            );
+        }
+        
+        // 自动检测背景色（出现最多的颜色）
+        function detectBackgroundColor(board) {
+            const colorMap = new Map();
+            
+            for (let y = 0; y < 6; y++) {
+                for (let x = 0; x < 6; x++) {
+                    if (board[y][x]) {
+                        const key = colorToHex(board[y][x]);
+                        colorMap.set(key, (colorMap.get(key) || 0) + 1);
+                    }
+                }
+            }
+            
+            // 找出现次数最多的颜色
+            let maxCount = 0;
+            let bgColorKey = null;
+            
+            for (const [key, count] of colorMap.entries()) {
+                if (count > maxCount) {
+                    maxCount = count;
+                    bgColorKey = key;
+                }
+            }
+            
+            console.log(`背景色检测: ${bgColorKey} 出现 ${maxCount} 次`);
+            return bgColorKey;
+        }
+        
+        // 判断颜色是否为背景色
+        function isBackgroundColor(color, bgColor) {
+            if (!bgColor) {
+                // 如果没有检测到背景色，使用饱和度判断
+                const saturation = getColorSaturation(color);
+                const brightness = (color.r + color.g + color.b) / 3;
+                
+                // 低饱和度的灰色系认为是背景
+                return saturation < 0.15;
+            }
+            
+            // 与检测到的背景色比较
+            return colorDistance(color, bgColor) < 30;
+        }
+        
+        // 判断两个颜色是否属于同一车辆
+        function isSameCarColor(c1, c2) {
+            if (!c1 || !c2) return false;
+            return colorDistance(c1, c2) < 40;
+        }
+        
+        // 将颜色对象转换为CSS颜色字符串
+        function colorToRgb(color) {
+            return `rgb(${Math.round(color.r)},${Math.round(color.g)},${Math.round(color.b)})`;
+        }
+        
+        // 将颜色转换为十六进制
+        function colorToHex(color) {
+            const r = Math.round(color.r).toString(16).padStart(2, '0');
+            const g = Math.round(color.g).toString(16).padStart(2, '0');
+            const b = Math.round(color.b).toString(16).padStart(2, '0');
+            return `#${r}${g}${b}`;
+        }
+        
+        // 从十六进制转换为颜色对象
+        function hexToColor(hex) {
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            return {r, g, b};
+        }
+        
+        
+        function copyCode() {
+            const text = document.getElementById('codeOutput').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('✅ 代码已复制到剪贴板！');
+            });
+        }
+        
+        function clearAll() {
+            if (cars.length > 0 && !confirm('确定要清空所有车辆吗？')) return;
+            cars = [];
+            render();
+        }
+        
+        // 加载示例关卡
+        function loadSampleLevel() {
+            cars = [
+                {id: 10, x: 1, y: 2, length: 2, direction: 0, isTarget: true, imageRes: '1_2_10', color: '#fbbf24'},
+                {id: 1, x: 2, y: 0, length: 3, direction: 1, isTarget: false, imageRes: '1_3_1', color: '#10b981'},
+                {id: 2, x: 0, y: 1, length: 2, direction: 0, isTarget: false, imageRes: '1_2_1', color: '#8b5cf6'},
+                {id: 3, x: 3, y: 1, length: 2, direction: 0, isTarget: false, imageRes: '1_2_2', color: '#3b82f6'},
+                {id: 4, x: 0, y: 3, length: 2, direction: 1, isTarget: false, imageRes: '1_2_3', color: '#f59e0b'},
+                {id: 5, x: 3, y: 4, length: 3, direction: 0, isTarget: false, imageRes: '1_3_2', color: '#ef4444'},
+            ];
+            render();
+            alert('✅ 已加载示例关卡！\n\n您可以在此基础上修改，或清空后重新设计');
+        }
+        
+        updateCode();
+    </script>
+</body>
+</html>
