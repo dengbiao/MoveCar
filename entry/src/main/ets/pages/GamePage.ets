@@ -307,46 +307,73 @@ struct GamePage {
       Column() {
         // 顶部栏
         Row() {
-          Image($r('app.media.foreground')) // 返回图标
-            .width(30)
-            .height(30)
-            .onClick(() => {
-              this.onBack();
-            })
-            .fillColor('#FFFFFF')
-
-          Text(this.currentLevel?.name || '关卡')
-            .fontSize(22)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#FFFFFF')
-            .layoutWeight(1)
-            .textAlign(TextAlign.Center)
-
           Row() {
-            Text(`${this.moves}`)
+            Image($r('app.media.foreground'))
+              .width(20)
+              .height(20)
+              .fillColor('#333333')
+          }
+          .width(36)
+          .height(36)
+          .borderRadius(10)
+          .backgroundColor('#F5F5F5')
+          .justifyContent(FlexAlign.Center)
+          .onClick(() => {
+            this.onBack();
+          })
+
+          Column() {
+            Text(this.currentLevel?.name || '关卡')
               .fontSize(20)
               .fontWeight(FontWeight.Bold)
-              .fontColor('#FFFFFF')
-            Text(' 步')
-              .fontSize(14)
-              .fontColor('#E0E0E0')
-              .margin({ bottom: 2 })
+              .fontColor('#333333')
+            
+            Text('Move Car')
+              .fontSize(10)
+              .fontColor('#999999')
+              .fontWeight(FontWeight.Medium)
           }
-          .margin({ right: 16 })
+          .layoutWeight(1)
+          .margin({ left: 12 })
 
-          Image($r('app.media.foreground')) // 重置图标，暂时复用
-            .width(24)
-            .height(24)
-            .onClick(() => {
-              this.onReset();
-            })
-            .fillColor('#FFFFFF')
+          // 步数统计卡片
+          Row() {
+            Column() {
+              Text('MOVES')
+                .fontSize(10)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#4CAF50')
+              Text(`${this.moves}`)
+                .fontSize(18)
+                .fontWeight(FontWeight.Bolder)
+                .fontColor('#333333')
+            }
+          }
+          .padding({ left: 12, right: 12, top: 4, bottom: 4 })
+          .borderRadius(8)
+          .backgroundColor('#E8F5E9')
+          .margin({ right: 12 })
+
+          Row() {
+            Image($r('app.media.foreground'))
+              .width(20)
+              .height(20)
+              .fillColor('#333333')
+          }
+          .width(36)
+          .height(36)
+          .borderRadius(10)
+          .backgroundColor('#F5F5F5')
+          .justifyContent(FlexAlign.Center)
+          .onClick(() => {
+            this.onReset();
+          })
         }
         .width('100%')
-        .height(64)
+        .height(72)
         .padding({ left: 16, right: 16 })
-        .backgroundColor('#1976D2')
-        .shadow({ radius: 10, color: '#33000000', offsetY: 5 })
+        .backgroundColor('#FFFFFF')
+        .shadow({ radius: 8, color: '#10000000', offsetY: 4 })
 
         // 游戏区域容器
         Stack({ alignContent: Alignment.Center }) {
