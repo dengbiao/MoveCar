@@ -120,13 +120,39 @@
             position: absolute;
             top: 0;
             left: 0;
+            pointer-events: none;
+            z-index: 0;
+            transform-origin: 0 0;
+            transition: none; /* 拖拽时不需要过渡 */
+        }
+
+        /* 背景操作层 */
+        .bg-control-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
             width: 100%;
             height: 100%;
-            background-size: 100% 100%;
-            background-position: center;
-            pointer-events: none;
+            z-index: 10;
+            cursor: move;
+            display: none;
+            background: rgba(59, 130, 246, 0.1);
+            border: 2px solid var(--primary);
             border-radius: var(--border-radius);
-            z-index: 0;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-weight: bold;
+            font-size: 14px;
+            pointer-events: all;
+        }
+
+        .bg-control-active .bg-control-overlay {
+            display: flex;
+        }
+
+        .bg-control-active .cell {
+            pointer-events: none; /* 调整背景时禁用格子点击 */
         }
 
         .cell {
@@ -506,6 +532,9 @@
             
             <div class="grid-container">
                 <div class="grid" id="grid">
+                    <div class="bg-control-overlay">
+                        <span>正在调整背景... (拖拽移动, 滚轮缩放)</span>
+                    </div>
                     <script>
                         for(let i=0; i<36; i++) {
                             document.write(`<div class="cell" onclick="addCarAt(${i%6}, ${Math.floor(i/6)})"></div>`);
@@ -552,63 +581,37 @@
             </div>
             
             <div class="control-group">
-                <div class="control-group-title">🖼️ 参考图辅助</div>
+                <div class="control-group-title">🖼️ 参考图辅助 (自由模式)</div>
                 <div style="font-size: 11px; color: var(--gray-600); line-height: 1.5; margin-bottom: 12px;">
-                    上传包含多个关卡的图片，自动切割成单个关卡，作为半透明背景参考
+                    上传整张参考图，自由移动和放大，对齐 6x6 网格。
                 </div>
                 <div class="file-upload-area">
                     <input type="file" id="imageInput" accept="image/*" onchange="handleImageUpload(this)">
                     <label for="imageInput" class="upload-label">
-                        📁 上传关卡集合图
+                        📁 上传参考图
                     </label>
                     <div class="file-name" id="fileName">未选择文件</div>
                 </div>
-                <div id="sliceControls" style="display: none; margin-top: 12px;">
-                    <div style="font-size: 12px; margin-bottom: 8px; color: var(--gray-700);">
-                        <strong>切割设置</strong>
+                
+                <div id="adjustControls" style="display: none; margin-top: 12px; gap: 8px; display: flex; flex-direction: column;">
+                    <button id="toggleAdjustBtn" class="btn btn-primary btn-full" onclick="toggleBgControl()">
+                        🔧 进入调整模式
+                    </button>
+                    <div style="font-size: 11px; color: var(--gray-500); text-align: center;">
+                        进入后可拖动图片，滚轮缩放
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-                        <div>
-                            <label style="font-size: 11px; color: var(--gray-600);">行数</label>
-                            <input type="number" id="sliceRows" value="5" min="1" max="10" 
-                                   style="width: 100%; padding: 6px; border: 1px solid var(--gray-300); border-radius: 4px;">
-                        </div>
-                        <div>
-                            <label style="font-size: 11px; color: var(--gray-600);">列数</label>
-                            <input type="number" id="sliceCols" value="5" min="1" max="10"
-                                   style="width: 100%; padding: 6px; border: 1px solid var(--gray-300); border-radius: 4px;">
-                        </div>
+                    
+                    <div style="margin-top: 8px;">
+                        <div class="control-group-title" style="margin-bottom: 4px;">🎨 背景透明度</div>
+                        <input type="range" id="opacitySlider" min="0" max="100" value="30" 
+                               oninput="updateBackgroundOpacity(this.value)"
+                               style="width: 100%; cursor: pointer;">
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-                        <button class="btn btn-primary" onclick="sliceImage()" style="font-size: 11px;">
-                            ✂️ 均匀切割
-                        </button>
-                        <button class="btn btn-secondary" onclick="smartDetectLevels()" style="font-size: 11px; background: #6366f1;">
-                            ✨ 智能识别
-                        </button>
-                    </div>
+
+                    <button class="btn btn-secondary btn-full" onclick="clearBackground()" style="margin-top: 8px; font-size: 12px;">
+                        🗑️ 清除背景图
+                    </button>
                 </div>
-                <div id="levelThumbnails" style="display: none; margin-top: 12px; max-height: 200px; overflow-y: auto;">
-                    <div style="font-size: 12px; margin-bottom: 8px; color: var(--gray-700);">
-                        <strong>选择关卡作为参考</strong>
-                    </div>
-                    <div id="thumbnailGrid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
-                        <!-- 缩略图将在这里显示 -->
-                    </div>
-                </div>
-            </div>
-            
-            <div class="control-group" id="opacityControl" style="display: none;">
-                <div class="control-group-title">🎨 背景透明度</div>
-                <input type="range" id="opacitySlider" min="0" max="100" value="30" 
-                       oninput="updateBackgroundOpacity(this.value)"
-                       style="width: 100%; cursor: pointer;">
-                <div style="text-align: center; font-size: 12px; color: var(--gray-600); margin-top: 4px;">
-                    <span id="opacityValue">30</span>%
-                </div>
-                <button class="btn btn-secondary btn-full" onclick="clearBackground()" style="margin-top: 8px; font-size: 12px;">
-                    🗑️ 清除背景图
-                </button>
             </div>
             
             <div class="control-group">
@@ -743,6 +746,17 @@
             document.getElementById('codeOutput').innerText = code;
         }
         
+        // 背景调整状态
+        let bgState = {
+            x: 0,
+            y: 0,
+            scale: 1,
+            isDragging: false,
+            lastMouseX: 0,
+            lastMouseY: 0,
+            active: false
+        };
+
         // 图片上传处理
         function handleImageUpload(input) {
             const file = input.files[0];
@@ -752,118 +766,113 @@
             
             const reader = new FileReader();
             reader.onload = function(e) {
-                uploadedImage = new Image();
-                uploadedImage.onload = function() {
-                    console.log(`图片加载成功: ${uploadedImage.width}x${uploadedImage.height}`);
-                    document.getElementById('sliceControls').style.display = 'block';
+                const imgUrl = e.target.result;
+                let bgLayer = document.querySelector('.grid-background');
+                if (!bgLayer) {
+                    bgLayer = document.createElement('img');
+                    bgLayer.className = 'grid-background';
+                    document.getElementById('grid').prepend(bgLayer);
+                }
+                bgLayer.src = imgUrl;
+                bgLayer.onload = () => {
+                    const grid = document.getElementById('grid');
+                    // 初始缩放：宽度填满
+                    bgState.scale = grid.offsetWidth / bgLayer.naturalWidth;
+                    bgState.x = 0;
+                    bgState.y = 0;
+                    updateBgTransform();
                 };
-                uploadedImage.src = e.target.result;
+                
+                document.getElementById('adjustControls').style.display = 'flex';
+                updateBackgroundOpacity(30);
             };
             reader.readAsDataURL(file);
         }
-        
-        // 切割图片
-        async function sliceImage() {
-            if (!uploadedImage) {
-                alert('⚠️ 请先上传图片');
-                return;
-            }
-            
-            const rows = parseInt(document.getElementById('sliceRows').value);
-            const cols = parseInt(document.getElementById('sliceCols').value);
-            
-            if (rows < 1 || cols < 1 || rows > 10 || cols > 10) {
-                alert('⚠️ 行数和列数必须在1-10之间');
-                return;
-            }
-            
-            // 如果是 5x5 的默认设置，尝试进行一些自动对齐
-            console.log(`开始切割图片: ${rows}行 x ${cols}列`);
-            
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-            
-            // 改进：增加边缘检测的自动切割尝试
-            const levelWidth = uploadedImage.width / cols;
-            const levelHeight = uploadedImage.height / rows;
-            
-            // 给每个格子一点点 margin，避开边缘的文字
-            const cropMargin = 0.05; 
-            
-            slicedLevels = [];
-            const thumbnailGrid = document.getElementById('thumbnailGrid');
-            thumbnailGrid.innerHTML = '';
-            
-            for (let row = 0; row < rows; row++) {
-                for (let col = 0; col < cols; col++) {
-                    const sw = levelWidth * (1 - cropMargin * 2);
-                    const sh = levelHeight * (1 - cropMargin * 2);
-                    const sx = col * levelWidth + levelWidth * cropMargin;
-                    const sy = row * levelHeight + levelHeight * cropMargin;
 
-                    canvas.width = 400; // 统一大小
-                    canvas.height = 400;
-                    
-                    ctx.drawImage(
-                        uploadedImage,
-                        sx, sy, sw, sh,
-                        0, 0, 400, 400
-                    );
-                    
-                    const levelData = canvas.toDataURL('image/png');
-                    const levelIndex = row * cols + col;
-                    slicedLevels.push(levelData);
-                    
-                    // 创建缩略图
-                    const thumb = document.createElement('div');
-                    thumb.style.cssText = `
-                        border: 2px solid var(--gray-300);
-                        border-radius: 6px;
-                        padding: 4px;
-                        cursor: pointer;
-                        transition: all 0.2s;
-                        background: white;
-                    `;
-                    thumb.onmouseover = () => thumb.style.borderColor = 'var(--primary)';
-                    thumb.onmouseout = () => thumb.style.borderColor = 'var(--gray-300)';
-                    thumb.onclick = () => setBackgroundImage(levelIndex);
-                    
-                    const img = document.createElement('img');
-                    img.src = levelData;
-                    img.style.cssText = 'width: 100%; display: block; border-radius: 4px;';
-                    
-                    const label = document.createElement('div');
-                    label.textContent = `#${levelIndex + 1}`;
-                    label.style.cssText = 'text-align: center; font-size: 10px; color: var(--gray-600); margin-top: 2px;';
-                    
-                    thumb.appendChild(img);
-                    thumb.appendChild(label);
-                    thumbnailGrid.appendChild(thumb);
-                }
+        // 切换背景调整模式
+        function toggleBgControl() {
+            bgState.active = !bgState.active;
+            const grid = document.getElementById('grid');
+            const btn = document.getElementById('toggleAdjustBtn');
+            
+            if (bgState.active) {
+                grid.parentElement.classList.add('bg-control-active');
+                btn.textContent = '✅ 完成调整';
+                btn.classList.replace('btn-primary', 'btn-success');
+                grid.classList.add('reference-mode');
+            } else {
+                grid.parentElement.classList.remove('bg-control-active');
+                btn.textContent = '🔧 进入调整模式';
+                btn.classList.replace('btn-success', 'btn-primary');
             }
-            
-            document.getElementById('levelThumbnails').style.display = 'block';
-            alert(`✅ 成功切割 ${slicedLevels.length} 个关卡！\n\n点击缩略图选择关卡作为参考背景`);
         }
-        
-        // 设置背景图片
-        function setBackgroundImage(index) {
-            if (index < 0 || index >= slicedLevels.length) return;
-            
-            let bgLayer = document.querySelector('.grid-background');
-            if (!bgLayer) {
-                bgLayer = document.createElement('div');
-                bgLayer.className = 'grid-background';
-                document.getElementById('grid').prepend(bgLayer);
+
+        // 更新背景变换
+        function updateBgTransform() {
+            const bgLayer = document.querySelector('.grid-background');
+            if (bgLayer) {
+                bgLayer.style.transform = `translate(${bgState.x}px, ${bgState.y}px) scale(${bgState.scale})`;
             }
-            
-            bgLayer.style.backgroundImage = `url(${slicedLevels[index]})`;
-            updateBackgroundOpacity(document.getElementById('opacitySlider').value);
-            
-            document.getElementById('opacityControl').style.display = 'block';
-            console.log(`已设置关卡 #${index + 1} 作为参考背景`);
         }
-        
+
+        // 绑定拖拽和缩放事件
+        window.addEventListener('load', () => {
+            const grid = document.getElementById('grid');
+            
+            grid.addEventListener('mousedown', (e) => {
+                if (!bgState.active) return;
+                bgState.isDragging = true;
+                bgState.lastMouseX = e.clientX;
+                bgState.lastMouseY = e.clientY;
+                e.preventDefault();
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!bgState.active || !bgState.isDragging) return;
+                
+                const dx = e.clientX - bgState.lastMouseX;
+                const dy = e.clientY - bgState.lastMouseY;
+                
+                bgState.x += dx;
+                bgState.y += dy;
+                
+                bgState.lastMouseX = e.clientX;
+                bgState.lastMouseY = e.clientY;
+                
+                updateBgTransform();
+            });
+
+            window.addEventListener('mouseup', () => {
+                bgState.isDragging = false;
+            });
+
+            grid.addEventListener('wheel', (e) => {
+                if (!bgState.active) return;
+                e.preventDefault();
+                
+                const zoomSpeed = 0.03;
+                const delta = e.deltaY > 0 ? (1 - zoomSpeed) : (1 + zoomSpeed);
+                
+                // 以鼠标位置为缩放中心的简化实现
+                const rect = grid.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                
+                // 计算鼠标在图片坐标系中的位置
+                const imgX = (mouseX - bgState.x) / bgState.scale;
+                const imgY = (mouseY - bgState.y) / bgState.scale;
+                
+                const newScale = Math.min(Math.max(bgState.scale * delta, 0.05), 20);
+                
+                // 补偿位移，使缩放中心保持在鼠标点
+                bgState.x = mouseX - imgX * newScale;
+                bgState.y = mouseY - imgY * newScale;
+                bgState.scale = newScale;
+                
+                updateBgTransform();
+            }, { passive: false });
+        });
+
         // 更新背景透明度
         function updateBackgroundOpacity(value) {
             const bgLayer = document.querySelector('.grid-background');
@@ -871,152 +880,24 @@
             if (bgLayer) {
                 bgLayer.style.opacity = value / 100;
             }
-            // 当背景透明度大于0时，开启参考模式（棋盘变透明）
             if (bgLayer && value > 0) {
                 grid.classList.add('reference-mode');
-            } else {
+            } else if (!bgState.active) {
                 grid.classList.remove('reference-mode');
             }
             document.getElementById('opacityValue').textContent = value;
         }
-        
-        // 智能识别关卡（自动寻边）
-        async function smartDetectLevels() {
-            if (!uploadedImage) return alert('⚠️ 请先上传图片');
-            
-            console.log('开始智能识别关卡区域...');
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-            canvas.width = uploadedImage.width;
-            canvas.height = uploadedImage.height;
-            ctx.drawImage(uploadedImage, 0, 0);
-            
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const data = imageData.data;
-            const width = canvas.width;
-            const height = canvas.height;
-            
-            // 1. 水平和垂直投影扫描（寻找黑线/深色区域）
-            const hProj = new Array(height).fill(0);
-            const vProj = new Array(width).fill(0);
-            
-            for (let y = 0; y < height; y++) {
-                for (let x = 0; x < width; x++) {
-                    const idx = (y * width + x) * 4;
-                    const r = data[idx];
-                    const g = data[idx+1];
-                    const b = data[idx+2];
-                    const brightness = (r + g + b) / 3;
-                    
-                    if (brightness < 180) { // 认为是有效线条/内容
-                        hProj[y]++;
-                        vProj[x]++;
-                    }
-                }
-            }
-            
-            // 2. 识别连续的区块
-            function findSegments(proj, threshold) {
-                const segments = [];
-                let start = -1;
-                for (let i = 0; i < proj.length; i++) {
-                    if (proj[i] > threshold) {
-                        if (start === -1) start = i;
-                    } else {
-                        if (start !== -1) {
-                            if (i - start > 100) { // 关卡通常比较大
-                                segments.push({start, end: i});
-                            }
-                            start = -1;
-                        }
-                    }
-                }
-                return segments;
-            }
-            
-            const hSegments = findSegments(hProj, width * 0.05);
-            const vSegments = findSegments(vProj, height * 0.05);
-            
-            if (hSegments.length === 0 || vSegments.length === 0) {
-                alert('⚠️ 智能识别失败，请尝试使用"均匀切割"');
-                return;
-            }
-            
-            console.log(`智能识别发现: ${hSegments.length} 行, ${vSegments.length} 列`);
-            
-            slicedLevels = [];
-            const thumbnailGrid = document.getElementById('thumbnailGrid');
-            thumbnailGrid.innerHTML = '';
-            
-            const sliceCanvas = document.createElement('canvas');
-            const sCtx = sliceCanvas.getContext('2d');
-            
-            hSegments.forEach((h, hIdx) => {
-                vSegments.forEach((v, vIdx) => {
-                    const w = v.end - v.start;
-                    const hl = h.end - h.start;
-                    
-                    // 过滤掉长宽比严重失调的区域
-                    const aspectRatio = w / hl;
-                    if (aspectRatio < 0.7 || aspectRatio > 1.3) return;
-                    
-                    sliceCanvas.width = 400;
-                    sliceCanvas.height = 400;
-                    
-                    // 稍微向内收缩一点点，避开可能的文字边缘
-                    const margin = Math.floor(w * 0.02);
-                    
-                    sCtx.drawImage(
-                        uploadedImage,
-                        v.start + margin, h.start + margin, w - margin * 2, hl - margin * 2,
-                        0, 0, 400, 400
-                    );
-                    
-                    const dataUrl = sliceCanvas.toDataURL('image/png');
-                    const levelIndex = slicedLevels.length;
-                    slicedLevels.push(dataUrl);
-                    
-                    const thumb = document.createElement('div');
-                    thumb.style.cssText = `
-                        border: 2px solid var(--gray-300);
-                        border-radius: 6px;
-                        padding: 4px;
-                        cursor: pointer;
-                        transition: all 0.2s;
-                        background: white;
-                    `;
-                    thumb.onclick = () => setBackgroundImage(levelIndex);
-                    
-                    const img = document.createElement('img');
-                    img.src = dataUrl;
-                    img.style.cssText = 'width: 100%; display: block; border-radius: 4px;';
-                    
-                    const label = document.createElement('div');
-                    label.textContent = `#${levelIndex + 1}`;
-                    label.style.cssText = 'text-align: center; font-size: 10px; color: var(--gray-600); margin-top: 2px;';
-                    
-                    thumb.appendChild(img);
-                    thumb.appendChild(label);
-                    thumbnailGrid.appendChild(thumb);
-                });
-            });
-            
-            if (slicedLevels.length === 0) {
-                alert('⚠️ 未能识别到符合比例的关卡区域，请尝试手动切割');
-            } else {
-                document.getElementById('levelThumbnails').style.display = 'block';
-                alert(`✅ 智能识别完成，共发现 ${slicedLevels.length} 个可能的关卡区域！`);
-            }
-        }
-        
+
         // 清除背景
         function clearBackground() {
             const bgLayer = document.querySelector('.grid-background');
-            if (bgLayer) {
-                bgLayer.remove();
-            }
-            document.getElementById('opacityControl').style.display = 'none';
-            console.log('已清除参考背景');
+            if (bgLayer) bgLayer.remove();
+            document.getElementById('adjustControls').style.display = 'none';
+            document.getElementById('grid').classList.remove('reference-mode');
+            bgState.active = false;
+            document.getElementById('grid').parentElement.classList.remove('bg-control-active');
+            document.getElementById('fileName').textContent = '未选择文件';
+            document.getElementById('imageInput').value = '';
         }
         
         // 采样格子边缘的背景色（车辆卡片的边框颜色）
