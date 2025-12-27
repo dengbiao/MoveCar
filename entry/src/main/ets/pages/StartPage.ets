@@ -115,9 +115,9 @@ struct StartPage {
               .fill('#FFFFFF20')
               .blur(20)
             
-            Image($r('app.media.1_2_11'))
-              .width(120)
-              .height(120)
+            Image($r('app.media.1_2_10'))
+              .width(160)
+              .height(160)
               .objectFit(ImageFit.Contain)
           }
           .margin({ bottom: 30 })
