@@ -41,6 +41,12 @@ struct LevelSelectPage {
     await this.loadUnlockedLevels();
   }
 
+  // 页面每次显示时重新加载解锁状态
+  async onPageShow() {
+    console.log('LevelSelectPage onPageShow - 重新加载解锁状态');
+    await this.loadUnlockedLevels();
+  }
+
   async loadUnlockedLevels() {
     try {
       this.unlockedLevels = await LevelStorage.getUnlockedLevels();
@@ -99,6 +105,7 @@ struct LevelSelectPage {
           }
           .width('100%')
           .height('100%')
+          .borderRadius(20) // 确保容器也有圆角，使阴影符合形状
           .shadow({
             radius: this.pressedLevelId === level.id ? 15 : 25,
             color: this.getLevelGradient(level.id)[0] + '40',
@@ -140,16 +147,6 @@ struct LevelSelectPage {
           .height('100%')
           .justifyContent(FlexAlign.Center)
           .alignItems(HorizontalAlign.Center)
-
-          // 装饰光效
-          Row()
-            .width('60%')
-            .height('60%')
-            .backgroundColor('#FFFFFF')
-            .opacity(0.1)
-            .blur(30)
-            .position({ x: '-10%', y: '-10%' })
-            .borderRadius(50)
         }
         .width('100%')
         .height('100%')
@@ -214,8 +211,8 @@ struct LevelSelectPage {
       }
     }
     .width('100%')
-    .height(160)
-    .padding(8)
+    .height(140) // 稍微缩小高度，使其更紧凑
+    .backgroundColor(Color.Transparent)
   }
 
   build() {
