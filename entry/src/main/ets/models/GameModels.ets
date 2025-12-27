@@ -28,6 +28,7 @@ export interface CarPosition extends CarPositionInfo {
 }
 
 // 车辆信息
+@Observed
 export class Car {
   id: number = 0;              // 车辆ID
   x: number = 0;                // 起始X坐标 (0-5)

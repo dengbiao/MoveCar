@@ -14,8 +14,7 @@ struct GamePage {
   @State selectedCar: Car | null = null;
   @State showVictory: boolean = false;
   @State moves: number = 0;
-  @State carPositions: Map<number, CarPositionInfo> = new Map();
-  @State gridWidth: number = 0;
+  @State gridWidth: number = 300; 
   
   // 用于滑动的临时状态
   private dragStartX: number = 0;
@@ -44,117 +43,93 @@ struct GamePage {
         return new Car(car.id, car.x, car.y, car.length, car.direction, car.imageRes, car.isTarget, car.color);
       });
       this.updateGrid();
-      this.updateCarPositions();
       this.moves = 0;
     }
   }
 
-  updateCarPositions() {
-    this.carPositions.clear();
-    this.cars.forEach((car: Car) => {
-      const pos: CarPosition = this.getCarPosition(car);
-      if (pos.visible) {
-        const positionInfo: CarPositionInfo = {
-          left: pos.left,
-          top: pos.top,
-          width: pos.width,
-          height: pos.height
-        };
-        this.carPositions.set(car.id, positionInfo);
-      }
-    });
-  }
-
   updateGrid() {
     // 初始化网格
-    this.grid = [];
+    const newGrid: number[][] = [];
     for (let i = 0; i < this.gridSize; i++) {
-      this.grid.push(new Array<number>(this.gridSize).fill(0));
+      newGrid.push(new Array<number>(this.gridSize).fill(0));
     }
 
-    // 填充车辆位置
+      // 填充车辆位置
     this.cars.forEach((car: Car) => {
       const cells: CellPosition[] = car.getOccupiedCells();
       cells.forEach((cell: CellPosition) => {
         if (cell.x >= 0 && cell.x < this.gridSize && cell.y >= 0 && cell.y < this.gridSize) {
-          this.grid[cell.y][cell.x] = car.id;
+          newGrid[cell.y][cell.x] = car.id;
         }
       });
     });
     
-    // 更新车辆位置信息
-    this.updateCarPositions();
+    this.grid = newGrid;
   }
 
   onCarClick(car: Car) {
-    this.selectedCar = car;
+    if (this.selectedCar?.id === car.id) {
+      this.selectedCar = null;
+    } else {
+      this.selectedCar = car;
+    }
+    // 强制刷新数组以触发重绘
+    this.cars = [...this.cars];
   }
 
   onCellClick(row: number, col: number) {
-    // 如果点击的是已选中的车辆，取消选择
-    if (this.selectedCar) {
-      const cells: CellPosition[] = this.selectedCar.getOccupiedCells();
-      const isClickOnCar = cells.some((cell: CellPosition) => cell.x === col && cell.y === row);
-      if (isClickOnCar) {
-        this.selectedCar = null;
-        return;
-      }
-    }
+    // 检查点击的是否是车辆
+    const clickedCar = this.cars.find((car: Car) => {
+      const cells: CellPosition[] = car.getOccupiedCells();
+      return cells.some((cell: CellPosition) => cell.x === col && cell.y === row);
+    });
 
-    // 如果没有选中车辆，检查点击的是否是车辆
-    if (!this.selectedCar) {
-      const clickedCar = this.cars.find((car: Car) => {
-        const cells: CellPosition[] = car.getOccupiedCells();
-        return cells.some((cell: CellPosition) => cell.x === col && cell.y === row);
-      });
-      if (clickedCar) {
-        this.selectedCar = clickedCar;
-        return;
-      }
+    if (clickedCar) {
+      this.onCarClick(clickedCar);
       return;
     }
 
-    // 尝试移动选中的车辆
-    this.trySlideMove(this.selectedCar, row, col);
+    // 如果没有点击车辆，且已选中某辆车，尝试向点击位置滑动移动
+    if (this.selectedCar) {
+      this.trySlideMove(this.selectedCar, row, col);
+    }
   }
 
   trySlideMove(car: Car, targetRow: number, targetCol: number) {
+    let moved: boolean = false;
+    let newX: number = car.x;
+    let newY: number = car.y;
+
     if (car.direction === CarDirection.HORIZONTAL) {
       // 横向车辆，只能左右移动
       if (targetRow === car.y) {
         if (targetCol < car.x) {
           // 向左移动 - 找到最远可以移动的位置
           let bestX = car.x;
-          for (let newX = car.x - 1; newX >= 0; newX--) {
-            if (car.canMoveTo(newX, car.y, this.grid)) {
-              bestX = newX;
+          for (let testX = car.x - 1; testX >= 0; testX--) {
+            if (car.canMoveTo(testX, car.y, this.grid)) {
+              bestX = testX;
             } else {
               break;
             }
           }
           if (bestX !== car.x) {
-            car.x = bestX;
-            this.updateGrid();
-            this.moves++;
-            this.selectedCar = null;
-            this.checkVictory();
+            newX = bestX;
+            moved = true;
           }
         } else if (targetCol >= car.x + car.length) {
           // 向右移动 - 找到最远可以移动的位置
           let bestX = car.x;
-          for (let newX = car.x + 1; newX <= this.gridSize - car.length; newX++) {
-            if (car.canMoveTo(newX, car.y, this.grid)) {
-              bestX = newX;
+          for (let testX = car.x + 1; testX <= this.gridSize - car.length; testX++) {
+            if (car.canMoveTo(testX, car.y, this.grid)) {
+              bestX = testX;
             } else {
               break;
             }
           }
           if (bestX !== car.x) {
-            car.x = bestX;
-            this.updateGrid();
-            this.moves++;
-            this.selectedCar = null;
-            this.checkVictory();
+            newX = bestX;
+            moved = true;
           }
         }
       }
@@ -164,39 +139,48 @@ struct GamePage {
         if (targetRow < car.y) {
           // 向上移动 - 找到最远可以移动的位置
           let bestY = car.y;
-          for (let newY = car.y - 1; newY >= 0; newY--) {
-            if (car.canMoveTo(car.x, newY, this.grid)) {
-              bestY = newY;
+          for (let testY = car.y - 1; testY >= 0; testY--) {
+            if (car.canMoveTo(car.x, testY, this.grid)) {
+              bestY = testY;
             } else {
               break;
             }
           }
           if (bestY !== car.y) {
-            car.y = bestY;
-            this.updateGrid();
-            this.moves++;
-            this.selectedCar = null;
-            this.checkVictory();
+            newY = bestY;
+            moved = true;
           }
         } else if (targetRow >= car.y + car.length) {
           // 向下移动 - 找到最远可以移动的位置
           let bestY = car.y;
-          for (let newY = car.y + 1; newY <= this.gridSize - car.length; newY++) {
-            if (car.canMoveTo(car.x, newY, this.grid)) {
-              bestY = newY;
+          for (let testY = car.y + 1; testY <= this.gridSize - car.length; testY++) {
+            if (car.canMoveTo(car.x, testY, this.grid)) {
+              bestY = testY;
             } else {
               break;
             }
           }
           if (bestY !== car.y) {
-            car.y = bestY;
-            this.updateGrid();
-            this.moves++;
-            this.selectedCar = null;
-            this.checkVictory();
+            newY = bestY;
+            moved = true;
           }
         }
       }
+    }
+
+    if (moved) {
+      // 找到数组中对应的车辆并更新位置
+      const carIndex = this.cars.findIndex((c: Car) => c.id === car.id);
+      if (carIndex !== -1) {
+        this.cars[carIndex].x = newX;
+        this.cars[carIndex].y = newY;
+      }
+      this.updateGrid();
+      this.moves++;
+      // 强制刷新数组以触发重绘
+      this.cars = [...this.cars];
+      this.selectedCar = null;
+      this.checkVictory();
     }
   }
 
@@ -206,9 +190,9 @@ struct GamePage {
     const targetCar = this.cars.find((car: Car) => car.id === this.currentLevel!.targetCarId);
     if (!targetCar) return;
 
-    // 检查警车是否到达出口（左侧边缘）
+    // 检查警车是否到达出口（右侧边缘）
     if (targetCar.direction === CarDirection.HORIZONTAL) {
-      if (targetCar.x === 0) {
+      if (targetCar.x + targetCar.length === this.gridSize) {
         this.showVictory = true;
       }
     }
@@ -299,14 +283,38 @@ struct GamePage {
                         .stroke('#444444') // 极深灰色，确保清晰
                         .strokeWidth(2.5)
                       
-                      // row 2 col 0 的特别标识
-                      if (row === 2 && col === 0) {
-                        Image($r('app.media.foreground'))
-                          .width('50%')
-                          .height('50%')
-                          .rotate({ angle: 180 })
-                          .opacity(0.2)
-                          .fillColor('#E53935')
+                      // row 2 col 5 的出口标识
+                      if (row === 2 && col === 5) {
+                        Stack() {
+                          // 出口背景 - 亮色指示
+                          Rect()
+                            .width('100%')
+                            .height('100%')
+                            .fill('#FFF9C4') // 浅黄色背景
+                            .opacity(0.6)
+                          
+                          // 出口边框标识
+                          Rect()
+                            .width('100%')
+                            .height('100%')
+                            .fill(Color.Transparent)
+                            .stroke('#FF9800')
+                            .strokeWidth(2)
+                            .strokeDashArray([5, 5])
+                          
+                          Column() {
+                            Text('EXIT')
+                              .fontSize(12)
+                              .fontWeight(FontWeight.Bolder)
+                              .fontColor('#E53935')
+                            
+                            Image($r('app.media.foreground'))
+                              .width('40%')
+                              .height('40%')
+                              .fillColor('#E53935')
+                              .rotate({ angle: 0 })
+                          }
+                        }
                       }
                     }
                     .width('16.66%')
@@ -323,29 +331,30 @@ struct GamePage {
             .width('100%')
             .height('100%')
             .backgroundColor('#E0E0E0')
-            .border({ width: 6, color: '#808080' }) // 更粗的外边框
-            .borderRadius(4)
-            .onAreaChange((_oldArea: Area, newArea: Area) => {
-              this.gridWidth = newArea.width as number;
-            })
 
             // 车辆层 (与网格层完全重合)
             Stack() {
               ForEach(this.cars, (car: Car) => {
-                this.buildCar(car, this.selectedCar, this.carPositions.get(car.id), 
-                              this.gridWidth, 
-                              () => { this.onCarClick(car); },
-                              (stepsX: number, stepsY: number) => { this.tryMoveSteps(car, stepsX, stepsY); })
+                CarView({ 
+                  car: car, 
+                  selectedCarId: this.selectedCar?.id || -1,
+                  gridWidth: this.gridWidth, 
+                  onCarClick: (car: Car) => { this.onCarClick(car); },
+                  onCarMove: (car: Car, stepsX: number, stepsY: number) => { this.tryMoveSteps(car, stepsX, stepsY); }
+                })
               }, (car: Car) => car.id.toString())
             }
             .width('100%')
             .height('100%')
             .hitTestBehavior(HitTestMode.Transparent)
+            .onAreaChange((_oldArea: Area, newArea: Area) => {
+              this.gridWidth = newArea.width as number;
+            })
           }
           .width('95%')
           .aspectRatio(1)
-          .backgroundColor('#C0C0C0') // 更深的背景色
-          .padding(10)
+          .backgroundColor('#C0C0C0') // 外部容器背景
+          .border({ width: 6, color: '#808080' }) 
           .borderRadius(12)
           .shadow({ radius: 15, color: '#66000000', offsetX: 6, offsetY: 6 })
         }
@@ -397,111 +406,6 @@ struct GamePage {
     .height('100%')
   }
 
-  // 计算车辆位置和大小
-  getCarPosition(car: Car): CarPosition {
-    let cells: CellPosition[] = car.getOccupiedCells();
-    if (cells.length === 0) {
-      const result: CarPosition = { left: '0%', top: '0%', width: '0%', height: '0%', visible: false };
-      return result;
-    }
-    let firstCell: CellPosition = cells[0];
-    
-    if (firstCell.x < 0 || firstCell.x >= this.gridSize || 
-        firstCell.y < 0 || firstCell.y >= this.gridSize) {
-      const result: CarPosition = { left: '0%', top: '0%', width: '0%', height: '0%', visible: false };
-      return result;
-    }
-
-    // 计算位置和大小（相对于父容器）
-    let cellSizePercent: number = 100 / this.gridSize; // 约16.66%
-    let leftPercent: number = (firstCell.x * cellSizePercent);
-    let topPercent: number = (firstCell.y * cellSizePercent);
-    let widthPercent: number = car.direction === CarDirection.HORIZONTAL ? 
-                         (car.length * cellSizePercent) : cellSizePercent;
-    let heightPercent: number = car.direction === CarDirection.VERTICAL ? 
-                          (car.length * cellSizePercent) : cellSizePercent;
-    
-    const result: CarPosition = {
-      left: `${leftPercent}%`,
-      top: `${topPercent}%`,
-      width: `${widthPercent}%`,
-      height: `${heightPercent}%`,
-      visible: true
-    };
-    return result;
-  }
-
-  @Builder
-  buildCar(car: Car, selectedCar: Car | null, carPosition: CarPositionInfo | undefined, 
-           gridWidth: number, onCarClick: () => void, onCarMove: (stepsX: number, stepsY: number) => void) {
-    Stack() {
-      // 1. 车辆背景色块 (物理边界)
-      Column()
-        .width('100%')
-        .height('100%')
-        .backgroundColor(car.color)
-        .borderRadius(8)
-        .shadow({ radius: 4, color: '#33000000', offsetX: 2, offsetY: 2 })
-
-      // 2. 车辆图片 (所有资源均为横向资源，纵向格子需旋转填充)
-      Image(car.imageRes)
-        // 关键点：如果是纵向，图片宽度设为容器宽度的 L 倍，高度设为容器高度的 1/L 倍
-        .width((car.direction === CarDirection.VERTICAL) ? `${car.length * 100}%` : '100%')
-        .height((car.direction === CarDirection.VERTICAL) ? `${(1 / car.length) * 100}%` : '100%')
-        .objectFit(ImageFit.Fill)
-        .rotate({ angle: (car.direction === CarDirection.VERTICAL) ? 90 : 0 })
-        .borderRadius(8)
-      
-      if (selectedCar?.id === car.id) {
-        Rect()
-          .width('100%')
-          .height('100%')
-          .fill(Color.Transparent)
-          .stroke('#FF0000')
-          .strokeWidth(3)
-          .borderRadius(8)
-      }
-    }
-    .width(carPosition?.width || '0%')
-    .height(carPosition?.height || '0%')
-    .position({
-      x: carPosition?.left || '0%',
-      y: carPosition?.top || '0%'
-    })
-    .padding(4)
-    .alignContent(Alignment.Center) // 确保旋转中心在格子正中央
-    .gesture(
-      PanGesture({ fingers: 1, direction: car.direction === CarDirection.HORIZONTAL ? PanDirection.Horizontal : PanDirection.Vertical })
-        .onActionStart(() => {
-          onCarClick();
-        })
-        .onActionEnd((event: GestureEvent) => {
-          const offsetX: number = event.offsetX as number;
-          const offsetY: number = event.offsetY as number;
-          // 减去两侧各 6px 的边框
-          const usableGridWidth: number = gridWidth - 12;
-          const cellSize: number = usableGridWidth / 6;
-          
-          if (car.direction === CarDirection.HORIZONTAL) {
-            // 增加灵敏度：只要移动超过 1/3 个格子就尝试移动
-            const moveX: number = Math.round(offsetX / cellSize);
-            if (moveX !== 0) {
-              onCarMove(moveX, 0);
-            }
-          } else {
-            const moveY: number = Math.round(offsetY / cellSize);
-            if (moveY !== 0) {
-              onCarMove(0, moveY);
-            }
-          }
-        })
-    )
-    .onClick(() => {
-      onCarClick();
-    })
-    .animation({ duration: 200, curve: Curve.EaseOut })
-  }
-
   // 尝试移动指定步数
   tryMoveSteps(car: Car, stepsX: number, stepsY: number) {
     let currentX: number = car.x;
@@ -533,11 +437,113 @@ struct GamePage {
     }
 
     if (moved) {
-      car.x = currentX;
-      car.y = currentY;
+      // 找到数组中对应的车辆并更新位置
+      const carIndex = this.cars.findIndex((c: Car) => c.id === car.id);
+      if (carIndex !== -1) {
+        this.cars[carIndex].x = currentX;
+        this.cars[carIndex].y = currentY;
+      }
       this.moves++;
       this.updateGrid();
+      // 强制刷新数组以触发重绘 - 必须在修改属性后
+      this.cars = [...this.cars];
       this.checkVictory();
     }
+  }
+}
+
+@Component
+struct CarView {
+  @ObjectLink car: Car;
+  @Prop selectedCarId: number;
+  @Prop gridWidth: number;
+  onCarClick: (car: Car) => void = () => {};
+  onCarMove: (car: Car, stepsX: number, stepsY: number) => void = () => {};
+
+  private gridSize: number = 6;
+
+  build() {
+    Stack() {
+      // 1. 车辆背景色块 (物理边界)
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor(this.car.color)
+        .borderRadius(8)
+        .shadow({ radius: 4, color: '#33000000', offsetX: 2, offsetY: 2 })
+
+      // 2. 车辆图片 (所有资源均为横向资源，纵向格子需旋转填充)
+      Image(this.car.imageRes)
+        .width((this.car.direction === CarDirection.VERTICAL) ? `${this.car.length * 100}%` : '100%')
+        .height((this.car.direction === CarDirection.VERTICAL) ? `${(1 / this.car.length) * 100}%` : '100%')
+        .objectFit(ImageFit.Fill)
+        .rotate({ angle: (this.car.direction === CarDirection.VERTICAL) ? 90 : 0 })
+        .borderRadius(8)
+      
+      if (this.selectedCarId === this.car.id) {
+        Rect()
+          .width('100%')
+          .height('100%')
+          .fill(Color.Transparent)
+          .stroke('#FFD700')
+          .strokeWidth(5)
+          .borderRadius(8)
+          .shadow({ radius: 10, color: '#FFFF00', offsetX: 0, offsetY: 0 })
+      }
+    }
+    .width(this.getCarWidth())
+    .height(this.getCarHeight())
+    .position({
+      x: this.getCarLeft(),
+      y: this.getCarTop()
+    })
+    .padding(4)
+    .alignContent(Alignment.Center)
+    .gesture(
+      PanGesture({ fingers: 1, direction: this.car.direction === CarDirection.HORIZONTAL ? PanDirection.Horizontal : PanDirection.Vertical })
+        .onActionStart(() => {
+          this.onCarClick(this.car);
+        })
+        .onActionEnd((event: GestureEvent) => {
+          const offsetX: number = event.offsetX as number;
+          const offsetY: number = event.offsetY as number;
+          const cellSize: number = this.gridWidth / this.gridSize;
+          
+          if (this.car.direction === CarDirection.HORIZONTAL) {
+            const moveX: number = Math.round(offsetX / cellSize);
+            if (moveX !== 0) {
+              this.onCarMove(this.car, moveX, 0);
+            }
+          } else {
+            const moveY: number = Math.round(offsetY / cellSize);
+            if (moveY !== 0) {
+              this.onCarMove(this.car, 0, moveY);
+            }
+          }
+        })
+    )
+    .onClick(() => {
+      this.onCarClick(this.car);
+    })
+    .hitTestBehavior(HitTestMode.Block)
+    .animation({ duration: 200, curve: Curve.EaseOut })
+  }
+
+  getCarLeft(): string {
+    return `${(this.car.x * 100 / this.gridSize)}%`;
+  }
+
+  getCarTop(): string {
+    return `${(this.car.y * 100 / this.gridSize)}%`;
+  }
+
+  getCarWidth(): string {
+    return this.car.direction === CarDirection.HORIZONTAL ? 
+      `${(this.car.length * 100 / this.gridSize)}%` : `${(100 / this.gridSize)}%`;
+  }
+
+  getCarHeight(): string {
+    return this.car.direction === CarDirection.VERTICAL ? 
+      `${(this.car.length * 100 / this.gridSize)}%` : `${(100 / this.gridSize)}%`;
   }
 }
