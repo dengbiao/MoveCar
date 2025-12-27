@@ -281,90 +281,77 @@ struct GamePage {
         .backgroundColor('#1976D2')
         .shadow({ radius: 10, color: '#33000000', offsetY: 5 })
 
-        // 游戏区域
-        Stack() {
-          // 游戏网格背景
+        // 游戏区域容器
+        Stack({ alignContent: Alignment.Center }) {
+          // 右侧网格区域
           Stack() {
+            // 背景网格线层
             Column() {
               ForEach([0, 1, 2, 3, 4, 5], (row: number) => {
                 Row() {
                   ForEach([0, 1, 2, 3, 4, 5], (col: number) => {
                     Stack() {
-                      // 网格背景 - 浅灰色
-                      Column()
+                      // 格子背景 - 使用极高对比度的边框线
+                      Rect()
                         .width('100%')
                         .height('100%')
-                        .backgroundColor('#E0E0E0')
-                        .border({ width: 0.5, color: '#BDBDBD' })
-
-                      // 出口标记（左侧）- 红白格
-                      if (col === 0 && row === 2) {
-                        Stack() {
-                          Column() {
-                            Flex({ wrap: FlexWrap.Wrap }) {
-                              ForEach([0, 1, 2, 3, 4, 5, 6, 7], (i: number) => {
-                                Rect()
-                                  .width('25%')
-                                  .height('50%')
-                                  .fill((Math.floor(i / 4) + (i % 4)) % 2 === 0 ? '#FF0000' : '#FFFFFF')
-                              })
-                            }
-                            .width('100%')
-                            .height('100%')
-                          }
-                          .width('100%')
-                          .height('100%')
-                          .opacity(0.4)
-
-                          Text('EXIT')
-                            .fontSize(10)
-                            .fontWeight(FontWeight.Bold)
-                            .fontColor('#FF0000')
-                            .backgroundColor('#FFFFFF')
-                            .padding(2)
-                            .borderRadius(2)
-                        }
+                        .fill((row + col) % 2 === 0 ? '#FFFFFF' : '#F5F5F5')
+                        .stroke('#444444') // 极深灰色，确保清晰
+                        .strokeWidth(2.5)
+                      
+                      // row 2 col 0 的特别标识
+                      if (row === 2 && col === 0) {
+                        Image($r('app.media.foreground'))
+                          .width('50%')
+                          .height('50%')
+                          .rotate({ angle: 180 })
+                          .opacity(0.2)
+                          .fillColor('#E53935')
                       }
                     }
-                    .width('100%')
+                    .width('16.66%')
                     .height('100%')
                     .onClick(() => {
                       this.onCellClick(row, col);
                     })
                   })
                 }
-                .layoutWeight(1)
+                .width('100%')
+                .height('16.66%')
               })
             }
             .width('100%')
             .height('100%')
-            .padding(10)
-            .backgroundColor('#D0D0D0')
-            .borderRadius(12)
-            .border({ width: 8, color: '#A0A0A0' })
-            .shadow({ radius: 20, color: '#44000000', offsetX: 5, offsetY: 5 })
-            .onAreaChange((oldArea: Area, newArea: Area) => {
+            .backgroundColor('#E0E0E0')
+            .border({ width: 6, color: '#808080' }) // 更粗的外边框
+            .borderRadius(4)
+            .onAreaChange((_oldArea: Area, newArea: Area) => {
               this.gridWidth = newArea.width as number;
             })
 
-            // 车辆显示层（覆盖在网格上）
+            // 车辆层 (与网格层完全重合)
             Stack() {
               ForEach(this.cars, (car: Car) => {
-                this.buildCar(car)
+                this.buildCar(car, this.selectedCar, this.carPositions.get(car.id), 
+                              this.gridWidth, 
+                              () => { this.onCarClick(car); },
+                              (stepsX: number, stepsY: number) => { this.tryMoveSteps(car, stepsX, stepsY); })
               }, (car: Car) => car.id.toString())
             }
             .width('100%')
             .height('100%')
-            .padding(10) // 这里的 padding 应该和上面的网格 padding 一致
             .hitTestBehavior(HitTestMode.Transparent)
           }
-          .aspectRatio(1)
           .width('95%')
+          .aspectRatio(1)
+          .backgroundColor('#C0C0C0') // 更深的背景色
+          .padding(10)
+          .borderRadius(12)
+          .shadow({ radius: 15, color: '#66000000', offsetX: 6, offsetY: 6 })
         }
         .width('100%')
         .layoutWeight(1)
         .backgroundColor('#F0F0F0')
-        .alignContent(Alignment.Center)
       }
       .width('100%')
       .height('100%')
@@ -403,6 +390,7 @@ struct GamePage {
         }
         .width('100%')
         .height('100%')
+        .backgroundColor('#80000000')
       }
     }
     .width('100%')
@@ -444,18 +432,8 @@ struct GamePage {
   }
 
   @Builder
-  selectionHighlight() {
-    Rect()
-      .width('100%')
-      .height('100%')
-      .fill(Color.Transparent)
-      .stroke('#FF0000')
-      .strokeWidth(3)
-      .borderRadius(8)
-  }
-
-  @Builder
-  buildCar(car: Car) {
+  buildCar(car: Car, selectedCar: Car | null, carPosition: CarPositionInfo | undefined, 
+           gridWidth: number, onCarClick: () => void, onCarMove: (stepsX: number, stepsY: number) => void) {
     Stack() {
       // 1. 车辆背景色块 (物理边界)
       Column()
@@ -474,58 +452,65 @@ struct GamePage {
         .rotate({ angle: (car.direction === CarDirection.VERTICAL) ? 90 : 0 })
         .borderRadius(8)
       
-      if (this.selectedCar?.id === car.id) {
-        this.selectionHighlight()
+      if (selectedCar?.id === car.id) {
+        Rect()
+          .width('100%')
+          .height('100%')
+          .fill(Color.Transparent)
+          .stroke('#FF0000')
+          .strokeWidth(3)
+          .borderRadius(8)
       }
     }
-    .width(this.getCarPosition(car).width)
-    .height(this.getCarPosition(car).height)
+    .width(carPosition?.width || '0%')
+    .height(carPosition?.height || '0%')
     .position({
-      x: this.getCarPosition(car).left,
-      y: this.getCarPosition(car).top
+      x: carPosition?.left || '0%',
+      y: carPosition?.top || '0%'
     })
     .padding(4)
     .alignContent(Alignment.Center) // 确保旋转中心在格子正中央
     .gesture(
       PanGesture({ fingers: 1, direction: car.direction === CarDirection.HORIZONTAL ? PanDirection.Horizontal : PanDirection.Vertical })
-        .onActionStart((event: GestureEvent) => {
-          this.selectedCar = car;
-          this.dragStartX = car.x;
-          this.dragStartY = car.y;
+        .onActionStart(() => {
+          onCarClick();
         })
         .onActionEnd((event: GestureEvent) => {
-          const offsetX = event.offsetX;
-          const offsetY = event.offsetY;
-          const cellSize = this.gridWidth / 6;
+          const offsetX: number = event.offsetX as number;
+          const offsetY: number = event.offsetY as number;
+          // 减去两侧各 6px 的边框
+          const usableGridWidth: number = gridWidth - 12;
+          const cellSize: number = usableGridWidth / 6;
           
           if (car.direction === CarDirection.HORIZONTAL) {
-            const moveX = Math.round(offsetX / cellSize);
+            // 增加灵敏度：只要移动超过 1/3 个格子就尝试移动
+            const moveX: number = Math.round(offsetX / cellSize);
             if (moveX !== 0) {
-              this.tryMoveSteps(car, moveX, 0);
+              onCarMove(moveX, 0);
             }
           } else {
-            const moveY = Math.round(offsetY / cellSize);
+            const moveY: number = Math.round(offsetY / cellSize);
             if (moveY !== 0) {
-              this.tryMoveSteps(car, 0, moveY);
+              onCarMove(0, moveY);
             }
           }
         })
     )
     .onClick(() => {
-      this.onCarClick(car);
+      onCarClick();
     })
     .animation({ duration: 200, curve: Curve.EaseOut })
   }
 
   // 尝试移动指定步数
   tryMoveSteps(car: Car, stepsX: number, stepsY: number) {
-    let currentX = car.x;
-    let currentY = car.y;
-    let moved = false;
+    let currentX: number = car.x;
+    let currentY: number = car.y;
+    let moved: boolean = false;
 
     if (stepsX !== 0) {
-      const direction = stepsX > 0 ? 1 : -1;
-      const absSteps = Math.abs(stepsX);
+      const direction: number = stepsX > 0 ? 1 : -1;
+      const absSteps: number = Math.abs(stepsX);
       for (let i = 0; i < absSteps; i++) {
         if (car.canMoveTo(currentX + direction, currentY, this.grid)) {
           currentX += direction;
@@ -535,8 +520,8 @@ struct GamePage {
         }
       }
     } else if (stepsY !== 0) {
-      const direction = stepsY > 0 ? 1 : -1;
-      const absSteps = Math.abs(stepsY);
+      const direction: number = stepsY > 0 ? 1 : -1;
+      const absSteps: number = Math.abs(stepsY);
       for (let i = 0; i < absSteps; i++) {
         if (car.canMoveTo(currentX, currentY + direction, this.grid)) {
           currentY += direction;
