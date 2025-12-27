@@ -126,59 +126,50 @@ export class LevelData {
 
     // 关卡2 (基于 127)
     const level2Cars: Car[] = [
-      new Car(10, 3, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_10'), true, '#FFD700'),
-      new Car(1, 0, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_1'), false, '#90EE90'),
-      new Car(2, 2, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_2'), false, '#D8BFD8'),
-      new Car(3, 4, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_3'), false, '#ADD8E6'),
-      new Car(4, 5, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_4'), false, '#333333'),
-      new Car(5, 1, 2, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_5'), false, '#ADD8E6'),
-      new Car(6, 3, 2, 3, CarDirection.VERTICAL, $r('app.media.1_3_1'), false, '#333333'),
-      new Car(7, 0, 3, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_6'), false, '#FFB6C1'),
-      new Car(8, 1, 4, 2, CarDirection.VERTICAL, $r('app.media.1_2_7'), false, '#FFD700'),
-      new Car(9, 4, 4, 2, CarDirection.VERTICAL, $r('app.media.1_2_8'), false, '#FFFFFF'),
+        new Car(1, 0, 0, 3, CarDirection.VERTICAL, $r('app.media.1_3_1'), false, '#90EE90'),
+        new Car(2, 1, 3, 3, CarDirection.VERTICAL, $r('app.media.1_3_2'), false, '#D8BFD8'),
+        new Car(3, 1, 2, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_3'), false, '#ADD8E6'),
+        new Car(10, 3, 1, 2, CarDirection.VERTICAL, $r('app.media.1_2_10'), true, '#FFD700'),
+        new Car(5, 2, 3, 3, CarDirection.HORIZONTAL, $r('app.media.1_3_5'), false, '#FFA500'),
+        new Car(6, 3, 5, 3, CarDirection.HORIZONTAL, $r('app.media.1_3_1'), false, '#FFFFFF'),
     ];
     levels.push(new Level(2, '关卡 2', level2Cars, 10));
 
     // 关卡3 (基于 128)
     const level3Cars: Car[] = [
-      new Car(10, 3, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_10'), true, '#FFD700'),
-      new Car(1, 0, 0, 3, CarDirection.VERTICAL, $r('app.media.1_3_1'), false, '#333333'),
-      new Car(2, 1, 1, 2, CarDirection.VERTICAL, $r('app.media.1_2_1'), false, '#D8BFD8'),
-      new Car(3, 4, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_2'), false, '#ADD8E6'),
-      new Car(4, 5, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_3'), false, '#90EE90'),
-      new Car(5, 1, 0, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_4'), false, '#FFB6C1'),
-      new Car(6, 2, 2, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_5'), false, '#FFA500'),
-      new Car(7, 4, 2, 2, CarDirection.VERTICAL, $r('app.media.1_2_6'), false, '#FFD700'),
-      new Car(8, 1, 3, 3, CarDirection.VERTICAL, $r('app.media.1_3_2'), false, '#333333'),
-      new Car(9, 2, 3, 2, CarDirection.VERTICAL, $r('app.media.1_2_7'), false, '#FFFFFF'),
-      new Car(11, 3, 5, 3, CarDirection.HORIZONTAL, $r('app.media.1_3_3'), false, '#E0E0E0'),
+        new Car(10, 3, 1, 2, CarDirection.VERTICAL, $r('app.media.1_2_10'), true, '#FFD700'),
+        new Car(2, 1, 1, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_2'), false, '#D8BFD8'),
+        new Car(3, 1, 2, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_3'), false, '#ADD8E6'),
+        new Car(4, 2, 5, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_4'), false, '#FFB6C1'),
+        new Car(5, 1, 3, 3, CarDirection.VERTICAL, $r('app.media.1_3_5'), false, '#FFA500'),
+        new Car(6, 5, 0, 3, CarDirection.VERTICAL, $r('app.media.1_3_1'), false, '#FFFFFF'),
+        new Car(7, 3, 4, 3, CarDirection.HORIZONTAL, $r('app.media.1_3_2'), false, '#333333'),
     ];
     levels.push(new Level(3, '关卡 3', level3Cars, 10));
 
     // 关卡4 (基于 129)
     const level4Cars: Car[] = [
-      new Car(10, 3, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_10'), true, '#FFD700'),
-      new Car(1, 0, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_1'), false, '#90EE90'),
-      new Car(2, 1, 0, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_2'), false, '#D8BFD8'),
-      new Car(3, 4, 1, 3, CarDirection.VERTICAL, $r('app.media.1_3_1'), false, '#333333'),
-      new Car(4, 5, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_3'), false, '#ADD8E6'),
-      new Car(5, 2, 1, 2, CarDirection.VERTICAL, $r('app.media.1_2_4'), false, '#FFA500'),
-      new Car(6, 0, 3, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_5'), false, '#FFB6C1'),
-      new Car(7, 2, 4, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_6'), false, '#FFFFFF'),
+        new Car(10, 3, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_10'), true, '#FFD700'),
+        new Car(2, 1, 2, 2, CarDirection.VERTICAL, $r('app.media.1_2_2'), false, '#D8BFD8'),
+        new Car(3, 1, 4, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_3'), false, '#ADD8E6'),
+        new Car(4, 3, 4, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_4'), false, '#FFB6C1'),
+        new Car(5, 1, 1, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_5'), false, '#FFA500'),
+        new Car(6, 0, 0, 3, CarDirection.VERTICAL, $r('app.media.1_3_1'), false, '#FFFFFF'),
+        new Car(7, 3, 2, 3, CarDirection.HORIZONTAL, $r('app.media.1_3_2'), false, '#333333'),
     ];
     levels.push(new Level(4, '关卡 4', level4Cars, 10));
 
     // 关卡5 (基于 130)
     const level5Cars: Car[] = [
-      new Car(10, 3, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_10'), true, '#FFD700'),
-      new Car(1, 0, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_1'), false, '#90EE90'),
-      new Car(2, 1, 0, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_2'), false, '#D8BFD8'),
-      new Car(3, 5, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_3'), false, '#ADD8E6'),
-      new Car(4, 1, 1, 2, CarDirection.VERTICAL, $r('app.media.1_2_4'), false, '#FFA500'),
-      new Car(5, 4, 1, 2, CarDirection.VERTICAL, $r('app.media.1_2_5'), false, '#FFD700'),
-      new Car(6, 0, 3, 3, CarDirection.VERTICAL, $r('app.media.1_3_1'), false, '#333333'),
-      new Car(7, 2, 4, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_6'), false, '#FFFFFF'),
-      new Car(8, 4, 5, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_7'), false, '#E0E0E0'),
+        new Car(10, 3, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_10'), true, '#FFD700'),
+        new Car(2, 2, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_2'), false, '#D8BFD8'),
+        new Car(3, 5, 1, 2, CarDirection.VERTICAL, $r('app.media.1_2_3'), false, '#ADD8E6'),
+        new Car(4, 1, 2, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_4'), false, '#FFB6C1'),
+        new Car(5, 3, 2, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_5'), false, '#FFA500'),
+        new Car(6, 4, 3, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_1'), false, '#FFFFFF'),
+        new Car(7, 4, 4, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_2'), false, '#333333'),
+        new Car(8, 4, 0, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_3'), false, '#90EE90'),
+        new Car(9, 1, 3, 3, CarDirection.VERTICAL, $r('app.media.1_3_4'), false, '#D8BFD8'),
     ];
     levels.push(new Level(5, '关卡 5', level5Cars, 10));
 
