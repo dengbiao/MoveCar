@@ -123,16 +123,16 @@ export class LevelData {
     ];
     levels.push(new Level(1, '关卡 1', level1Cars, 10));
 
-    // 关卡2：增加难度
+    // 关卡2：增加难度 - 重新设计，确保无重叠且警车在合理位置
     const level2Cars: Car[] = [
       new Car(1, 0, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_1'), false, '#FFB6C1'),
       new Car(2, 1, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_2'), false, '#D8BFD8'),
-      new Car(3, 3, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_3'), false, '#ADD8E6'),
-      new Car(4, 4, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_4'), false, '#FFA500'),
-      new Car(5, 0, 4, 3, CarDirection.HORIZONTAL, $r('app.media.1_3_1'), false, '#333333'),
-      new Car(6, 4, 3, 2, CarDirection.VERTICAL, $r('app.media.1_2_5'), false, '#FFD700'),
-      new Car(7, 1, 5, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_6'), false, '#FFFFFF'),
-      new Car(10, 2, 2, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_10'), true, '#FF4D4D'), // 警车放在 (2,2)
+      new Car(3, 3, 0, 3, CarDirection.VERTICAL, $r('app.media.1_3_1'), false, '#ADD8E6'),
+      new Car(4, 5, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_3'), false, '#FFA500'),
+      new Car(5, 0, 3, 2, CarDirection.VERTICAL, $r('app.media.1_2_4'), false, '#90EE90'),
+      new Car(6, 1, 3, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_5'), false, '#FFD700'),
+      new Car(7, 4, 4, 2, CarDirection.VERTICAL, $r('app.media.1_2_6'), false, '#FFFFFF'),
+      new Car(10, 0, 2, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_10'), true, '#FF4D4D'), // 警车放在 (0,2)
     ];
     levels.push(new Level(2, '关卡 2', level2Cars, 10));
 

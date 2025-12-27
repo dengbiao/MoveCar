@@ -4,6 +4,8 @@
 import router from '@ohos.router';
 import { LevelData, Level, Car, CarDirection, CarPositionInfo, CarPosition, CellPosition } from '../models/GameModels';
 import { VictoryAnimation } from '../components/VictoryAnimation';
+import { LevelStorage } from '../utils/LevelStorage';
+import common from '@ohos.app.ability.common';
 
 @Entry
 @Component
@@ -14,7 +16,9 @@ struct GamePage {
   @State selectedCar: Car | null = null;
   @State showVictory: boolean = false;
   @State moves: number = 0;
-  @State gridWidth: number = 300; 
+  @State gridWidth: number = 300;
+  
+  private context: common.UIAbilityContext | null = null; 
   
   // 用于滑动的临时状态
   private dragStartX: number = 0;
@@ -25,25 +29,78 @@ struct GamePage {
   private levelId: number = 1;
   private gridSize: number = 6;
 
-  aboutToAppear() {
+  async aboutToAppear() {
+    console.log('========== GamePage aboutToAppear ==========');
+    
+    // 获取 UIAbility Context
+    this.context = getContext(this) as common.UIAbilityContext;
+    
+    // 初始化存储
+    await LevelStorage.init(this.context);
+    
+    // 获取路由参数
     const params = router.getParams() as Record<string, Object>;
     if (params && params['levelId']) {
       this.levelId = params['levelId'] as number;
+      console.log(`路由参数: levelId = ${this.levelId}`);
     }
+    
+    // 重置所有状态
+    this.cars = [];
+    this.grid = [];
+    this.selectedCar = null;
+    this.showVictory = false;
+    this.moves = 0;
+    
+    // 初始化关卡
     this.initLevel();
+    
+    console.log(`========== 进入关卡 ${this.levelId} 完成 ==========`);
+  }
+
+  aboutToDisappear() {
+    console.log('========== GamePage aboutToDisappear ==========');
+    // 清理所有状态
+    this.cars = [];
+    this.grid = [];
+    this.selectedCar = null;
+    this.currentLevel = null;
+    this.showVictory = false;
+    this.moves = 0;
+    console.log('页面状态已清理');
   }
 
   initLevel() {
-    const levels: Level[] = LevelData.getLevels();
-    this.currentLevel = levels.find((level: Level) => level.id === this.levelId) || levels[0];
+    console.log(`=== initLevel: 初始化关卡 ${this.levelId} ===`);
     
-    if (this.currentLevel) {
-      // 深拷贝车辆数组
+    // 重新获取关卡数据，确保每次都是新的数据
+    const levels: Level[] = LevelData.getLevels();
+    const levelConfig = levels.find((level: Level) => level.id === this.levelId) || levels[0];
+    
+    if (levelConfig) {
+      // 完全深拷贝关卡数据，避免引用问题
+      this.currentLevel = new Level(
+        levelConfig.id,
+        levelConfig.name,
+        levelConfig.cars.map((car: Car) => 
+          new Car(car.id, car.x, car.y, car.length, car.direction, car.imageRes, car.isTarget, car.color)
+        ),
+        levelConfig.targetCarId
+      );
+      
+      // 深拷贝车辆数组到游戏状态
       this.cars = this.currentLevel.cars.map((car: Car) => {
         return new Car(car.id, car.x, car.y, car.length, car.direction, car.imageRes, car.isTarget, car.color);
       });
-      this.updateGrid();
+      
+      console.log(`关卡 ${this.levelId} 车辆数量: ${this.cars.length}`);
+      console.log(`警车初始位置: (${this.cars.find((c: Car) => c.id === levelConfig.targetCarId)?.x}, ${this.cars.find((c: Car) => c.id === levelConfig.targetCarId)?.y})`);
+      
+      // 重置所有游戏状态
+      this.selectedCar = null;
       this.moves = 0;
+      this.showVictory = false;
+      this.updateGrid();
     }
   }
 
@@ -184,7 +241,7 @@ struct GamePage {
     }
   }
 
-  checkVictory() {
+  async checkVictory() {
     if (!this.currentLevel) return;
 
     const targetCar = this.cars.find((car: Car) => car.id === this.currentLevel!.targetCarId);
@@ -194,25 +251,51 @@ struct GamePage {
     if (targetCar.direction === CarDirection.HORIZONTAL) {
       if (targetCar.x + targetCar.length === this.gridSize) {
         this.showVictory = true;
+        
+        // 解锁下一关
+        const nextLevelId = this.levelId + 1;
+        if (nextLevelId <= 5) { // 假设总共5关
+          await LevelStorage.unlockLevel(nextLevelId);
+          console.log(`通关！已解锁关卡 ${nextLevelId}`);
+        } else {
+          console.log('恭喜通关所有关卡！');
+        }
       }
     }
   }
 
   onReset() {
-    this.initLevel();
+    console.log('=== 重置关卡 ===');
+    // 先清空状态
     this.selectedCar = null;
     this.showVictory = false;
+    this.moves = 0;
+    this.cars = [];
+    this.grid = [];
+    // 重新初始化
+    this.initLevel();
   }
 
   onBack() {
     router.back();
   }
 
-  onNextLevel() {
+  async onNextLevel() {
     if (this.currentLevel && this.levelId < 5) {
-      this.levelId = this.currentLevel.id + 1;
-      this.showVictory = false;
-      this.initLevel();
+      const nextLevelId = this.currentLevel.id + 1;
+      console.log(`准备进入关卡 ${nextLevelId}`);
+      
+      // 使用replaceUrl强制页面重新加载，确保状态完全重置
+      router.replaceUrl({
+        url: 'pages/GamePage',
+        params: {
+          levelId: nextLevelId
+        }
+      }).then(() => {
+        console.log(`成功跳转到关卡 ${nextLevelId}`);
+      }).catch((err: Error) => {
+        console.error('跳转失败:', err);
+      });
     } else {
       // 返回关卡选择
       router.back();

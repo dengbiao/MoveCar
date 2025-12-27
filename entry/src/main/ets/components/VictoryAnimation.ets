@@ -77,7 +77,7 @@ export struct VictoryAnimation {
         .margin({ bottom: 20 })
 
         // 胜利文字
-        Text('恭喜通关！')
+        Text('恭喜通关')
           .fontSize(48)
           .fontWeight(FontWeight.Bold)
           .fontColor('#FFD700')
