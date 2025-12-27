@@ -128,16 +128,33 @@ struct LevelSelectPage {
     Column() {
       // 标题栏
       Row() {
-        Image($r('app.media.foreground'))
-          .width(24)
-          .height(24)
-          .fillColor('#333333')
-          .onClick(() => router.back())
+        // 返回按钮 - 现代极简风格
+        Stack() {
+          // 圆形背景
+          Circle()
+            .width(40)
+            .height(40)
+            .fill('#0A000000') // 极浅的灰色背景
+          
+          // Chevron 图标 (直接在 40x40 空间绘制居中坐标)
+          Path()
+            .commands('M24 12 L16 20 L24 28')
+            .stroke('#333333')
+            .strokeWidth(3)
+            .strokeLineCap(LineCapStyle.Round)
+            .strokeLineJoin(LineJoinStyle.Round)
+            .fill(Color.Transparent)
+        }
+        .width(40)
+        .height(40)
+        .margin({ left: 4 })
+        .onClick(() => router.back())
         
         Text('选择关卡')
-          .fontSize(20)
+          .fontSize(22)
           .fontWeight(FontWeight.Bold)
-          .margin({ left: 16 })
+          .fontColor('#1A1A1A')
+          .margin({ left: 12 })
         
         Blank()
         

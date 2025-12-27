@@ -254,7 +254,8 @@ struct GamePage {
         
         // 解锁下一关
         const nextLevelId = this.levelId + 1;
-        if (nextLevelId <= 5) { // 假设总共5关
+        const totalLevels = LevelData.getLevels().length;
+        if (nextLevelId <= totalLevels) {
           await LevelStorage.unlockLevel(nextLevelId);
           console.log(`通关！已解锁关卡 ${nextLevelId}`);
         } else {
@@ -281,7 +282,8 @@ struct GamePage {
   }
 
   async onNextLevel() {
-    if (this.currentLevel && this.levelId < 5) {
+    const totalLevels = LevelData.getLevels().length;
+    if (this.currentLevel && this.levelId < totalLevels) {
       const nextLevelId = this.currentLevel.id + 1;
       console.log(`准备进入关卡 ${nextLevelId}`);
       
@@ -307,17 +309,23 @@ struct GamePage {
       Column() {
         // 顶部栏
         Row() {
-          Row() {
-            Image($r('app.media.foreground'))
-              .width(20)
-              .height(20)
-              .fillColor('#333333')
+          // 返回按钮
+          Stack() {
+            Circle()
+              .width(36)
+              .height(36)
+              .fill('#0A000000')
+            
+            Path()
+              .commands('M22 10 L14 18 L22 26')
+              .stroke('#333333')
+              .strokeWidth(3)
+              .strokeLineCap(LineCapStyle.Round)
+              .strokeLineJoin(LineJoinStyle.Round)
+              .fill(Color.Transparent)
           }
           .width(36)
           .height(36)
-          .borderRadius(10)
-          .backgroundColor('#F5F5F5')
-          .justifyContent(FlexAlign.Center)
           .onClick(() => {
             this.onBack();
           })
@@ -354,17 +362,24 @@ struct GamePage {
           .backgroundColor('#E8F5E9')
           .margin({ right: 12 })
 
-          Row() {
-            Image($r('app.media.foreground'))
-              .width(20)
-              .height(20)
-              .fillColor('#333333')
+          // 重置按钮
+          Stack() {
+            Circle()
+              .width(36)
+              .height(36)
+              .fill('#0A000000')
+            
+            // 刷新图标 (适配 36x36 的坐标)
+            Path()
+              .commands('M28 18a10 10 0 1 1-10-10c3 0 5.5 1 7.5 3L28 14M28 8v6h-6')
+              .stroke('#333333')
+              .strokeWidth(3)
+              .strokeLineCap(LineCapStyle.Round)
+              .strokeLineJoin(LineJoinStyle.Round)
+              .fill(Color.Transparent)
           }
           .width(36)
           .height(36)
-          .borderRadius(10)
-          .backgroundColor('#F5F5F5')
-          .justifyContent(FlexAlign.Center)
           .onClick(() => {
             this.onReset();
           })
@@ -482,7 +497,7 @@ struct GamePage {
 
           // 按钮区域
           Column() {
-            if (this.currentLevel && this.levelId < 5) {
+            if (this.currentLevel && this.levelId < LevelData.getLevels().length) {
               Button('下一关')
                 .type(ButtonType.Capsule)
                 .fontSize(20)
