@@ -17,6 +17,7 @@ struct GamePage {
   @State showVictory: boolean = false;
   @State moves: number = 0;
   @State gridWidth: number = 300;
+  @State isExiting: boolean = false;
   
   private context: common.UIAbilityContext | null = null; 
   
@@ -50,6 +51,7 @@ struct GamePage {
     this.grid = [];
     this.selectedCar = null;
     this.showVictory = false;
+    this.isExiting = false;
     this.moves = 0;
     
     // 初始化关卡
@@ -100,6 +102,7 @@ struct GamePage {
       this.selectedCar = null;
       this.moves = 0;
       this.showVictory = false;
+      this.isExiting = false;
       this.updateGrid();
     }
   }
@@ -242,25 +245,40 @@ struct GamePage {
   }
 
   async checkVictory() {
-    if (!this.currentLevel) return;
+    if (!this.currentLevel || this.isExiting) return;
 
     const targetCar = this.cars.find((car: Car) => car.id === this.currentLevel!.targetCarId);
     if (!targetCar) return;
 
-    // 检查警车是否到达出口（右侧边缘）
-    if (targetCar.direction === CarDirection.HORIZONTAL) {
-      if (targetCar.x + targetCar.length === this.gridSize) {
-        this.showVictory = true;
+    // 检查警车是否到达出口（车尾触碰边缘，即 y + length = 6）
+    if (targetCar.direction === CarDirection.VERTICAL && targetCar.x === 3) {
+      if (targetCar.y + targetCar.length === this.gridSize) {
+        this.isExiting = true;
         
-        // 解锁下一关
-        const nextLevelId = this.levelId + 1;
-        const totalLevels = LevelData.getLevels().length;
-        if (nextLevelId <= totalLevels) {
-          await LevelStorage.unlockLevel(nextLevelId);
-          console.log(`通关！已解锁关卡 ${nextLevelId}`);
-        } else {
-          console.log('恭喜通关所有关卡！');
-        }
+        // 播放车辆开出动画：将车辆位置设置到正好开出宫格（车尾停在出口线）
+        setTimeout(() => {
+          const carIndex = this.cars.findIndex((c: Car) => c.id === targetCar.id);
+          if (carIndex !== -1) {
+            // gridSize 为 6，设置 y=6 意味着车尾正好在 6（出口线）
+            this.cars[carIndex].y = this.gridSize;
+            this.cars = [...this.cars];
+          }
+        }, 100);
+
+        // 延迟显示通关动画
+        setTimeout(async () => {
+          this.showVictory = true;
+          
+          // 解锁下一关
+          const nextLevelId = this.levelId + 1;
+          const totalLevels = LevelData.getLevels().length;
+          if (nextLevelId <= totalLevels) {
+            await LevelStorage.unlockLevel(nextLevelId);
+            console.log(`通关！已解锁关卡 ${nextLevelId}`);
+          } else {
+            console.log('恭喜通关所有关卡！');
+          }
+        }, 1000);
       }
     }
   }
@@ -392,96 +410,93 @@ struct GamePage {
 
         // 游戏区域容器
         Stack({ alignContent: Alignment.Center }) {
-          // 右侧网格区域
-          Stack() {
-            // 背景网格线层
-            Column() {
-              ForEach([0, 1, 2, 3, 4, 5], (row: number) => {
-                Row() {
-                  ForEach([0, 1, 2, 3, 4, 5], (col: number) => {
-                    Stack() {
-                      // 格子背景 - 使用极高对比度的边框线
-                      Rect()
-                        .width('100%')
-                        .height('100%')
-                        .fill((row + col) % 2 === 0 ? '#FFFFFF' : '#F5F5F5')
-                        .stroke('#444444') // 极深灰色，确保清晰
-                        .strokeWidth(2.5)
-                      
-                      // row 2 col 5 的出口标识
-                      if (row === 2 && col === 5) {
-                        Stack() {
-                          // 出口背景 - 亮色指示
-                          Rect()
-                            .width('100%')
-                            .height('100%')
-                            .fill('#FFF9C4') // 浅黄色背景
-                            .opacity(0.6)
-                          
-                          // 出口边框标识
-                          Rect()
-                            .width('100%')
-                            .height('100%')
-                            .fill(Color.Transparent)
-                            .stroke('#FF9800')
-                            .strokeWidth(2)
-                            .strokeDashArray([5, 5])
-                          
-                          Column() {
-                            Text('EXIT')
-                              .fontSize(12)
-                              .fontWeight(FontWeight.Bolder)
-                              .fontColor('#E53935')
-                            
-                            Image($r('app.media.foreground'))
-                              .width('40%')
-                              .height('40%')
-                              .fillColor('#E53935')
-                              .rotate({ angle: 0 })
-                          }
-                        }
+          Column() {
+            // 网格区域
+            Stack() {
+              // 背景网格线层
+              Column() {
+                ForEach([0, 1, 2, 3, 4, 5], (row: number) => {
+                  Row() {
+                    ForEach([0, 1, 2, 3, 4, 5], (col: number) => {
+                      Stack() {
+                        // 格子背景 - 使用极高对比度的边框线
+                        Rect()
+                          .width('100%')
+                          .height('100%')
+                          .fill((row + col) % 2 === 0 ? '#FFFFFF' : '#F5F5F5')
+                          .stroke('#444444') // 极深灰色，确保清晰
+                          .strokeWidth(2.5)
+                        
+                            // row 5 col 3 的背景格子
+                            if (row === 5 && col === 3) {
+                              Rect()
+                                .width('100%')
+                                .height('100%')
+                                .fill('#FFF9C4') // 浅黄色背景
+                                .opacity(0.3)
+                            }
                       }
-                    }
-                    .width('16.66%')
-                    .height('100%')
-                    .onClick(() => {
-                      this.onCellClick(row, col);
+                      .width('16.66%')
+                      .height('100%')
+                      .onClick(() => {
+                        this.onCellClick(row, col);
+                      })
                     })
+                  }
+                  .width('100%')
+                  .height('16.66%')
+                })
+              }
+              .width('100%')
+              .height('100%')
+              .backgroundColor('#E0E0E0')
+
+              // 车辆层 (与网格层完全重合)
+              Stack() {
+                ForEach(this.cars, (car: Car) => {
+                  CarView({ 
+                    car: car, 
+                    selectedCarId: this.selectedCar?.id || -1,
+                    gridWidth: this.gridWidth, 
+                    onCarClick: (car: Car) => { this.onCarClick(car); },
+                    onCarMove: (car: Car, stepsX: number, stepsY: number) => { this.tryMoveSteps(car, stepsX, stepsY); }
                   })
-                }
-                .width('100%')
-                .height('16.66%')
+                }, (car: Car) => car.id.toString())
+              }
+              .width('100%')
+              .height('100%')
+              .hitTestBehavior(HitTestMode.Transparent)
+              .onAreaChange((_oldArea: Area, newArea: Area) => {
+                this.gridWidth = newArea.width as number;
               })
             }
-            .width('100%')
-            .height('100%')
-            .backgroundColor('#E0E0E0')
+            .width('95%')
+            .aspectRatio(1)
+            .backgroundColor('#C0C0C0') // 外部容器背景
+            .border({ width: 6, color: '#808080' }) 
+            .borderRadius(12)
+            .shadow({ radius: 15, color: '#66000000', offsetX: 6, offsetY: 6 })
 
-            // 车辆层 (与网格层完全重合)
-            Stack() {
-              ForEach(this.cars, (car: Car) => {
-                CarView({ 
-                  car: car, 
-                  selectedCarId: this.selectedCar?.id || -1,
-                  gridWidth: this.gridWidth, 
-                  onCarClick: (car: Car) => { this.onCarClick(car); },
-                  onCarMove: (car: Car, stepsX: number, stepsY: number) => { this.tryMoveSteps(car, stepsX, stepsY); }
-                })
-              }, (car: Car) => car.id.toString())
+            // 出口箭头标记 (紧贴宫格下方)
+            Column() {
+              // 三角形箭头
+              Path()
+                .width(32)
+                .height(20)
+                .commands('M0 0 L32 0 L16 20 Z')
+                .fill('#E53935')
+              
+              Text('EXIT')
+                .fontSize(12)
+                .fontWeight(FontWeight.Bolder)
+                .fontColor('#E53935')
+                .margin({ top: 2 })
             }
-            .width('100%')
-            .height('100%')
-            .hitTestBehavior(HitTestMode.Transparent)
-            .onAreaChange((_oldArea: Area, newArea: Area) => {
-              this.gridWidth = newArea.width as number;
-            })
+            .margin({ top: 2 })
+            .alignItems(HorizontalAlign.Center)
+            .offset({ x: `${(3.5 / 6 - 0.5) * 95}%` }) 
           }
-          .width('95%')
-          .aspectRatio(1)
-          .backgroundColor('#C0C0C0') // 外部容器背景
-          .border({ width: 6, color: '#808080' }) 
-          .borderRadius(12)
-          .shadow({ radius: 15, color: '#66000000', offsetX: 6, offsetY: 6 })
+          .width('100%')
         }
         .width('100%')
         .layoutWeight(1)
