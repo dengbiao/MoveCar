@@ -2,7 +2,35 @@
   "color": [
     {
       "name": "start_window_background",
-      "value": "#FFFFFF"
+      "value": "#F7F7F7"
+    },
+    {
+      "name": "primary_color",
+      "value": "#FF6B6B"
+    },
+    {
+      "name": "secondary_color",
+      "value": "#4ECDC4"
+    },
+    {
+      "name": "bg_color",
+      "value": "#F7F7F7"
+    },
+    {
+      "name": "success_color",
+      "value": "#4CAF50"
+    },
+    {
+      "name": "error_color",
+      "value": "#FF5252"
+    },
+    {
+      "name": "text_primary",
+      "value": "#2D3436"
+    },
+    {
+      "name": "text_secondary",
+      "value": "#636E72"
     }
   ]
 }

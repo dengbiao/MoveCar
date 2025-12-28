@@ -7,27 +7,17 @@ import router from '@ohos.router';
 @Component
 struct StartPage {
   @State buttonScale: number = 1.0;
+  @State playButtonPressed: boolean = false;
   @State car1X: number = -100;
   @State car2X: number = 400;
   @State titleOpacity: number = 0;
   @State titleTranslateY: number = -20;
 
   aboutToAppear() {
-    // 启动动画
     this.startAnimations();
   }
 
   startAnimations() {
-    // 按钮缩放动画
-    animateTo({
-      duration: 1200,
-      curve: Curve.EaseInOut,
-      iterations: -1,
-      playMode: PlayMode.Alternate
-    }, () => {
-      this.buttonScale = 1.1;
-    });
-
     // 标题入场动画
     animateTo({
       duration: 1000,
@@ -38,9 +28,7 @@ struct StartPage {
       this.titleTranslateY = 0;
     });
 
-    // 背景小车动画 1
     this.moveCar1();
-    // 背景小车动画 2
     this.moveCar2();
   }
 
@@ -71,56 +59,47 @@ struct StartPage {
 
   build() {
     Stack() {
-      // 背景
-      Column() {
-        Image($r('app.media.background'))
-          .width('100%')
-          .height('100%')
-          .objectFit(ImageFit.Cover)
-      }
-      .width('100%')
-      .height('100%')
+      // 背景 - 渐变背景
+      Column()
+        .width('100%')
+        .height('100%')
+        .linearGradient({
+          angle: 135,
+          colors: [['#FF6B6B', 0], ['#4ECDC4', 1]]
+        })
 
       // 装饰性背景小车
       Image($r('app.media.1_2_1'))
         .width(120)
         .height(60)
-        .position({ x: this.car1X, y: '20%' })
-        .opacity(0.4)
+        .position({ x: this.car1X, y: '25%' })
+        .opacity(0.2)
         .objectFit(ImageFit.Contain)
 
       Image($r('app.media.1_3_1'))
         .width(120)
         .height(60)
-        .position({ x: this.car2X, y: '75%' })
-        .opacity(0.3)
+        .position({ x: this.car2X, y: '70%' })
+        .opacity(0.15)
         .objectFit(ImageFit.Contain)
         .rotate({ angle: 180 })
-
-      // 渐变蒙层，增加层次感
-      Column()
-        .width('100%')
-        .height('100%')
-        .linearGradient({
-          angle: 180,
-          colors: [['#00000000', 0], ['#00000066', 1]]
-        })
 
       // 内容区域
       Column() {
         // 游戏 Logo / 装饰
         Column() {
           Stack() {
-            Circle({ width: 150, height: 150 })
-              .fill('#FFFFFF20')
-              .blur(20)
+            Circle({ width: 140, height: 140 })
+              .fill('#FFFFFF30')
+              .blur(10)
             
             Image($r('app.media.1_2_10'))
-              .width(160)
-              .height(160)
+              .width(150)
+              .height(150)
               .objectFit(ImageFit.Contain)
+              .shadow({ radius: 20, color: '#00000020', offsetY: 10 })
           }
-          .margin({ bottom: 30 })
+          .margin({ bottom: $r('app.float.spacing_l') })
         }
         .opacity(this.titleOpacity)
         .translate({ y: this.titleTranslateY })
@@ -128,58 +107,57 @@ struct StartPage {
         // 游戏标题
         Column() {
           Text('极速解围')
-            .fontSize(56)
-            .fontWeight(FontWeight.Bolder)
+            .fontSize(52)
+            .fontWeight(700)
             .fontColor('#FFFFFF')
-            .fontStyle(FontStyle.Italic)
             .textShadow({
-              radius: 15,
-              color: '#4CAF50',
-              offsetX: 0,
-              offsetY: 0
+              radius: 10,
+              color: '#00000020',
+              offsetY: 4
             })
           
           Text('MOVE CAR PUZZLE')
-            .fontSize(18)
-            .fontWeight(FontWeight.Medium)
-            .fontColor('#E0E0E0')
-            .letterSpacing(4)
-            .margin({ top: 8 })
+            .fontSize(16)
+            .fontWeight(400)
+            .fontColor('#FFFFFF')
+            .opacity(0.9)
+            .letterSpacing(6)
+            .margin({ top: $r('app.float.spacing_xs') })
         }
-        .margin({ bottom: 80 })
+        .margin({ bottom: 100 })
         .opacity(this.titleOpacity)
         .translate({ y: this.titleTranslateY })
 
         // 按钮组
-        Column({ space: 20 }) {
+        Column({ space: 24 }) {
           // 开始按钮
-          Stack() {
-            Button()
-              .width(240)
-              .height(72)
-              .backgroundColor('#4CAF50')
-              .borderRadius(36)
-              .shadow({
-                radius: 20,
-                color: '#4CAF5066',
-                offsetX: 0,
-                offsetY: 8
-              })
-            
-            Text('开始挑战')
-              .fontSize(28)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#FFFFFF')
-          }
-          .scale({ x: this.buttonScale, y: this.buttonScale })
-          .onClick(() => {
-            router.pushUrl({
-              url: 'pages/LevelSelectPage'
-            });
-          })
+          Button('开始挑战', { type: ButtonType.Capsule, stateEffect: true })
+            .width(240)
+            .height(64)
+            .backgroundColor(this.playButtonPressed ? '#E05E5E' : '#FF6B6B')
+            .fontSize(24)
+            .fontWeight(600)
+            .fontColor('#FFFFFF')
+            .borderRadius($r('app.float.radius_l'))
+            .shadow({
+              radius: 16,
+              color: '#FF6B6B40',
+              offsetY: 8
+            })
+            .scale({ x: this.playButtonPressed ? 0.95 : 1.0, y: this.playButtonPressed ? 0.95 : 1.0 })
+            .onTouch((event: TouchEvent) => {
+              if (event.type === TouchType.Down) {
+                this.playButtonPressed = true;
+              } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
+                this.playButtonPressed = false;
+                if (event.type === TouchType.Up) {
+                  router.pushUrl({ url: 'pages/LevelSelectPage' });
+                }
+              }
+            })
 
           // 底部辅助按钮
-          Row({ space: 40 }) {
+          Row({ space: 48 }) {
             this.MenuIcon('⚙️', '设置')
             this.MenuIcon('🏆', '排行')
             this.MenuIcon('ℹ️', '关于')
@@ -197,18 +175,24 @@ struct StartPage {
 
   @Builder
   MenuIcon(icon: string, label: string) {
-    Column({ space: 4 }) {
+    Column({ space: 8 }) {
       Stack() {
-        Circle({ width: 48, height: 48 })
+        Circle({ width: 56, height: 56 })
           .fill('#FFFFFF20')
         Text(icon)
           .fontSize(24)
       }
+      .shadow({ radius: 8, color: '#00000010', offsetY: 2 })
+      
       Text(label)
-        .fontSize(12)
+        .fontSize(14)
+        .fontWeight(400)
         .fontColor('#FFFFFF')
-        .opacity(0.8)
+        .opacity(0.9)
     }
+    .onClick(() => {
+      // TODO: Implement menu actions
+    })
   }
 }
 

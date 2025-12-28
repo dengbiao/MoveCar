@@ -1,0 +1,31 @@
+# MoveCar Project Rules
+
+## ArkTS Coding Standards
+- **Explicit Typing**: NEVER use `any` or `unknown`. Always provide explicit types for variables, function parameters, and return values.
+- **Generic Constraints**: Provide explicit generic parameters for function calls (e.g., `Array.from<number, string>(...)`) when the compiler's inference is limited.
+- **Component State Naming**: Do NOT use reserved attribute names (e.g., `opacity`, `scale`, `rotate`, `width`, `height`, `position`, `offset`) as `@State`, `@Prop`, or `@Link` variable names in custom components. Use prefixes like `pOpacity` or `isScale` to avoid conflicts with base component methods.
+- **ForEach Safety**: Always provide a unique key generator as the third argument to `ForEach` to ensure efficient and correct UI updates.
+- **Arrow Functions**: Explicitly type parameters in arrow functions used within high-level functions like `map`, `filter`, or `forEach`.
+
+## UI/UX Design Standards (Mobile Game Specialist)
+- **Grid System**: Use an 8px grid system (8, 16, 24, 32, 48px) for spacing and alignment.
+- **Color Palette**:
+  - Primary: #FF6B6B (Coral)
+  - Secondary: #4ECDC4 (Turquoise)
+  - Background: #F7F7F7
+- **Typography**:
+  - Titles: Bold (600-700 weight)
+  - Body: Regular (400 weight)
+  - Font sizes: Define in `float.json` using `fp` units.
+- **Radius**: Small buttons (6px), Cards (8px), Large elements (12px).
+- **Shadows**:
+  - Subtle: `0 2px 8px rgba(0,0,0,0.1)`
+  - Medium: `0 4px 16px rgba(0,0,0,0.15)`
+- **Interaction Feedback**:
+  - Buttons: 0.95 scale + color darkening on press.
+  - Feedback: Success (Green/Checkmark), Error (Red/Vibration).
+- **Accessibility**:
+  - Minimum touch target: 48x48px.
+  - Text contrast ratio: Minimum 4.5:1.
+  - Support one-handed operation.
+

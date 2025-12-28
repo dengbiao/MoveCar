@@ -1,8 +1,48 @@
 {
   "float": [
     {
-      "name": "page_text_font_size",
-      "value": "50fp"
+      "name": "spacing_xs",
+      "value": "8vp"
+    },
+    {
+      "name": "spacing_s",
+      "value": "16vp"
+    },
+    {
+      "name": "spacing_m",
+      "value": "24vp"
+    },
+    {
+      "name": "spacing_l",
+      "value": "32vp"
+    },
+    {
+      "name": "spacing_xl",
+      "value": "48vp"
+    },
+    {
+      "name": "radius_s",
+      "value": "6vp"
+    },
+    {
+      "name": "radius_m",
+      "value": "8vp"
+    },
+    {
+      "name": "radius_l",
+      "value": "12vp"
+    },
+    {
+      "name": "font_title",
+      "value": "28fp"
+    },
+    {
+      "name": "font_body",
+      "value": "16fp"
+    },
+    {
+      "name": "button_height",
+      "value": "48vp"
     }
   ]
 }

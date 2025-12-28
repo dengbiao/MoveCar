@@ -323,25 +323,25 @@ struct GamePage {
   build() {
     Stack() {
       Column() {
-        // 顶部栏
+        // 顶部栏 - 现代化极简
         Row() {
-          // 返回按钮
+          // 返回按钮 - 确保 48x48
           Stack() {
             Circle()
-              .width(36)
-              .height(36)
-              .fill('#0A000000')
+              .width(40)
+              .height(40)
+              .fill('#00000008')
             
             Path()
               .commands('M22 10 L14 18 L22 26')
-              .stroke('#333333')
+              .stroke($r('app.color.text_primary'))
               .strokeWidth(3)
               .strokeLineCap(LineCapStyle.Round)
               .strokeLineJoin(LineJoinStyle.Round)
               .fill(Color.Transparent)
           }
-          .width(36)
-          .height(36)
+          .width(48)
+          .height(48)
           .onClick(() => {
             this.onBack();
           })
@@ -349,62 +349,61 @@ struct GamePage {
           Column() {
             Text(this.currentLevel?.name || '关卡')
               .fontSize(20)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#333333')
+              .fontWeight(700)
+              .fontColor($r('app.color.text_primary'))
             
             Text('Move Car')
               .fontSize(10)
-              .fontColor('#999999')
-              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.text_secondary'))
+              .fontWeight(400)
           }
           .layoutWeight(1)
-          .margin({ left: 12 })
+          .margin({ left: $r('app.float.spacing_xs') })
 
           // 步数统计卡片
           Row() {
             Column() {
               Text('MOVES')
                 .fontSize(10)
-                .fontWeight(FontWeight.Bold)
-                .fontColor('#4CAF50')
+                .fontWeight(700)
+                .fontColor($r('app.color.secondary_color'))
               Text(`${this.moves}`)
                 .fontSize(18)
-                .fontWeight(FontWeight.Bolder)
-                .fontColor('#333333')
+                .fontWeight(700)
+                .fontColor($r('app.color.text_primary'))
             }
           }
-          .padding({ left: 12, right: 12, top: 4, bottom: 4 })
-          .borderRadius(8)
-          .backgroundColor('#E8F5E9')
-          .margin({ right: 12 })
+          .padding({ left: 16, right: 16, top: 4, bottom: 4 })
+          .borderRadius($r('app.float.radius_m'))
+          .backgroundColor('#4ECDC415')
+          .margin({ right: $r('app.float.spacing_xs') })
 
           // 重置按钮
           Stack() {
             Circle()
-              .width(36)
-              .height(36)
-              .fill('#0A000000')
+              .width(40)
+              .height(40)
+              .fill('#00000008')
             
-            // 刷新图标 (适配 36x36 的坐标)
             Path()
               .commands('M28 18a10 10 0 1 1-10-10c3 0 5.5 1 7.5 3L28 14M28 8v6h-6')
-              .stroke('#333333')
+              .stroke($r('app.color.text_primary'))
               .strokeWidth(3)
               .strokeLineCap(LineCapStyle.Round)
               .strokeLineJoin(LineJoinStyle.Round)
               .fill(Color.Transparent)
           }
-          .width(36)
-          .height(36)
+          .width(48)
+          .height(48)
           .onClick(() => {
             this.onReset();
           })
         }
         .width('100%')
         .height(72)
-        .padding({ left: 16, right: 16 })
+        .padding({ left: $r('app.float.spacing_s'), right: $r('app.float.spacing_s') })
         .backgroundColor('#FFFFFF')
-        .shadow({ radius: 8, color: '#10000000', offsetY: 4 })
+        .shadow({ radius: 8, color: '#00000008', offsetY: 2 })
 
         // 游戏区域容器
         Stack({ alignContent: Alignment.Center }) {
@@ -417,22 +416,20 @@ struct GamePage {
                   Row() {
                     ForEach([0, 1, 2, 3, 4, 5], (col: number) => {
                       Stack() {
-                        // 格子背景 - 使用极高对比度的边框线
                         Rect()
                           .width('100%')
                           .height('100%')
-                          .fill((row + col) % 2 === 0 ? '#FFFFFF' : '#F5F5F5')
-                          .stroke('#444444') // 极深灰色，确保清晰
-                          .strokeWidth(2.5)
+                          .fill((row + col) % 2 === 0 ? '#FFFFFF' : '#F5F7F8')
+                          .stroke('#E2E8F0')
+                          .strokeWidth(1.5)
                         
-                            // row 5 col 3 的背景格子
-                            if (row === 5 && col === 3) {
-                              Rect()
-                                .width('100%')
-                                .height('100%')
-                                .fill('#FFF9C4') // 浅黄色背景
-                                .opacity(0.3)
-                            }
+                        if (row === 5 && col === 3) {
+                          Rect()
+                            .width('100%')
+                            .height('100%')
+                            .fill($r('app.color.primary_color'))
+                            .opacity(0.05)
+                        }
                       }
                       .width('16.66%')
                       .height('100%')
@@ -447,9 +444,8 @@ struct GamePage {
               }
               .width('100%')
               .height('100%')
-              .backgroundColor('#E0E0E0')
 
-              // 车辆层 (与网格层完全重合)
+              // 车辆层
               Stack() {
                 ForEach(this.cars, (car: Car) => {
                   CarView({ 
@@ -468,76 +464,48 @@ struct GamePage {
                 this.gridWidth = newArea.width as number;
               })
             }
-            .width('95%')
+            .width('92%')
             .aspectRatio(1)
-            .backgroundColor('#C0C0C0') // 外部容器背景
-            .border({ width: 6, color: '#808080' }) 
-            .borderRadius(12)
-            .shadow({ radius: 15, color: '#66000000', offsetX: 6, offsetY: 6 })
+            .backgroundColor('#FFFFFF')
+            .borderRadius($r('app.float.radius_l'))
+            .shadow({ radius: 24, color: '#00000012', offsetY: 8 })
+            .border({ width: 2, color: '#E2E8F0' }) // 添加浅灰色外边框，让容器更立体
+            .clip(true)
 
-            // 出口箭头标记 (紧贴宫格下方)
+            // 出口标记
             Column() {
-              // 三角形箭头
               Path()
-                .width(32)
-                .height(20)
-                .commands('M0 0 L32 0 L16 20 Z')
-                .fill('#E53935')
+                .width(24)
+                .height(16)
+                .commands('M0 0 L24 0 L12 16 Z')
+                .fill($r('app.color.primary_color'))
               
               Text('EXIT')
                 .fontSize(12)
-                .fontWeight(FontWeight.Bolder)
-                .fontColor('#E53935')
-                .margin({ top: 2 })
+                .fontWeight(700)
+                .fontColor($r('app.color.primary_color'))
+                .margin({ top: 4 })
             }
-            .margin({ top: 2 })
+            .margin({ top: 8 })
             .alignItems(HorizontalAlign.Center)
-            .offset({ x: `${(3.5 / 6 - 0.5) * 95}%` }) 
+            .offset({ x: `${(3.5 / 6 - 0.5) * 92}%` }) 
           }
           .width('100%')
         }
         .width('100%')
         .layoutWeight(1)
-        .backgroundColor('#F0F0F0')
+        .backgroundColor($r('app.color.bg_color'))
       }
       .width('100%')
       .height('100%')
 
-      // 通关动画
+      // 通关动画全屏覆盖
       if (this.showVictory) {
-        Stack() {
-          VictoryAnimation()
-
-          // 按钮区域
-          Column() {
-            if (this.currentLevel && this.levelId < LevelData.getLevels().length) {
-              Button('下一关')
-                .type(ButtonType.Capsule)
-                .fontSize(20)
-                .width(150)
-                .height(50)
-                .backgroundColor('#4CAF50')
-                .onClick(() => {
-                  this.onNextLevel();
-                })
-            }
-
-            Button('返回')
-              .type(ButtonType.Capsule)
-              .fontSize(20)
-              .width(150)
-              .height(50)
-              .backgroundColor('#2196F3')
-              .margin({ top: 16 })
-              .onClick(() => {
-                this.onBack();
-              })
-          }
-          .margin({ top: 400 })
-        }
-        .width('100%')
-        .height('100%')
-        .backgroundColor('#80000000')
+        VictoryAnimation({ 
+          levelId: this.levelId, 
+          moves: this.moves 
+        })
+          .zIndex(100)
       }
     }
     .width('100%')
@@ -607,8 +575,8 @@ struct CarView {
         .width('100%')
         .height('100%')
         .backgroundColor(this.car.color)
-        .borderRadius(8)
-        .shadow({ radius: 4, color: '#33000000', offsetX: 2, offsetY: 2 })
+        .borderRadius($r('app.float.radius_m'))
+        .shadow({ radius: 8, color: '#00000015', offsetY: 2 })
 
       // 2. 车辆图片 (所有资源均为横向资源，纵向格子需旋转填充)
       Image(this.car.imageRes)
@@ -616,17 +584,16 @@ struct CarView {
         .height((this.car.direction === CarDirection.VERTICAL) ? `${(1 / this.car.length) * 100}%` : '100%')
         .objectFit(ImageFit.Fill)
         .rotate({ angle: (this.car.direction === CarDirection.VERTICAL) ? 90 : 0 })
-        .borderRadius(8)
+        .borderRadius($r('app.float.radius_m'))
       
       if (this.selectedCarId === this.car.id) {
         Rect()
           .width('100%')
           .height('100%')
           .fill(Color.Transparent)
-          .stroke('#FFD700')
-          .strokeWidth(5)
-          .borderRadius(8)
-          .shadow({ radius: 10, color: '#FFFF00', offsetX: 0, offsetY: 0 })
+          .stroke($r('app.color.primary_color'))
+          .strokeWidth(3)
+          .borderRadius($r('app.float.radius_m'))
       }
     }
     .width(this.getCarWidth())

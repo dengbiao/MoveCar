@@ -72,22 +72,22 @@ struct LevelSelectPage {
         Column() {
           Text(`${level.id}`)
             .fontSize(24)
-            .fontWeight(FontWeight.Bold)
+            .fontWeight(700)
             .fontColor('#FFFFFF')
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor(this.pressedLevelId === level.id ? '#45a049' : '#4CAF50')
-        .borderRadius(12)
+        .backgroundColor(this.pressedLevelId === level.id ? '#3DBDB3' : '#4ECDC4')
+        .borderRadius($r('app.float.radius_m'))
         .shadow({
-          radius: 10,
-          color: '#4CAF5040',
-          offsetY: 4
+          radius: 8,
+          color: '#4ECDC440',
+          offsetY: 2
         })
         .scale({
-          x: this.pressedLevelId === level.id ? 0.9 : 1.0,
-          y: this.pressedLevelId === level.id ? 0.9 : 1.0
+          x: this.pressedLevelId === level.id ? 0.95 : 1.0,
+          y: this.pressedLevelId === level.id ? 0.95 : 1.0
         })
         .animation({ duration: 100 })
       } else {
@@ -95,18 +95,17 @@ struct LevelSelectPage {
         Column() {
           Text('🔒')
             .fontSize(16)
-            .opacity(0.5)
+            .opacity(0.3)
           Text(`${level.id}`)
             .fontSize(12)
-            .fontColor('#999999')
-            .margin({ top: 2 })
+            .fontColor($r('app.color.text_secondary'))
+            .margin({ top: 4 })
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#F0F0F0')
-        .borderRadius(12)
-        .border({ width: 1, color: '#E0E0E0' })
+        .backgroundColor('#EEEEEE')
+        .borderRadius($r('app.float.radius_m'))
       }
     }
     .width('100%')
@@ -128,33 +127,30 @@ struct LevelSelectPage {
     Column() {
       // 标题栏
       Row() {
-        // 返回按钮 - 现代极简风格
+        // 返回按钮 - 确保 48x48 点击区域
         Stack() {
-          // 圆形背景
           Circle()
             .width(40)
             .height(40)
-            .fill('#0A000000') // 极浅的灰色背景
+            .fill('#00000008')
           
-          // Chevron 图标 (直接在 40x40 空间绘制居中坐标)
           Path()
             .commands('M24 12 L16 20 L24 28')
-            .stroke('#333333')
+            .stroke($r('app.color.text_primary'))
             .strokeWidth(3)
             .strokeLineCap(LineCapStyle.Round)
             .strokeLineJoin(LineJoinStyle.Round)
             .fill(Color.Transparent)
         }
-        .width(40)
-        .height(40)
-        .margin({ left: 4 })
+        .width(48)
+        .height(48)
         .onClick(() => router.back())
         
         Text('选择关卡')
           .fontSize(22)
-          .fontWeight(FontWeight.Bold)
-          .fontColor('#1A1A1A')
-          .margin({ left: 12 })
+          .fontWeight(700)
+          .fontColor($r('app.color.text_primary'))
+          .margin({ left: $r('app.float.spacing_xs') })
         
         Blank()
         
@@ -162,25 +158,32 @@ struct LevelSelectPage {
         Column() {
           Text(`${this.unlockedLevels.size}/${this.totalLevels}`)
             .fontSize(14)
-            .fontWeight(FontWeight.Medium)
-            .fontColor('#4CAF50')
+            .fontWeight(600)
+            .fontColor($r('app.color.secondary_color'))
           Progress({ value: this.unlockedLevels.size, total: this.totalLevels, type: ProgressType.Linear })
             .width(80)
-            .color('#4CAF50')
+            .color($r('app.color.secondary_color'))
             .backgroundColor('#E0E0E0')
             .style({ strokeWidth: 4 })
         }
         .alignItems(HorizontalAlign.End)
       }
       .width('100%')
-      .height(60)
-      .padding({ left: 20, right: 20 })
+      .height(64)
+      .padding({ left: $r('app.float.spacing_s'), right: $r('app.float.spacing_s') })
       .backgroundColor('#FFFFFF')
+      .shadow({ radius: 8, color: '#00000008', offsetY: 2 })
 
       if (this.isLoading) {
         Column() {
-          LoadingProgress().width(40).height(40)
-        }.layoutWeight(1).justifyContent(FlexAlign.Center).width('100%')
+          LoadingProgress()
+            .width(48)
+            .height(48)
+            .color($r('app.color.primary_color'))
+        }
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+        .width('100%')
       } else {
         Scroll() {
           Grid() {
@@ -191,9 +194,9 @@ struct LevelSelectPage {
             }, (level: Level) => level.id.toString())
           }
           .columnsTemplate('1fr 1fr 1fr 1fr')
-          .columnsGap(12)
-          .rowsGap(12)
-          .padding(16)
+          .columnsGap($r('app.float.spacing_s'))
+          .rowsGap($r('app.float.spacing_s'))
+          .padding($r('app.float.spacing_s'))
         }
         .width('100%')
         .layoutWeight(1)
@@ -202,7 +205,7 @@ struct LevelSelectPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F8F9FA')
+    .backgroundColor($r('app.color.bg_color'))
   }
 }
 
