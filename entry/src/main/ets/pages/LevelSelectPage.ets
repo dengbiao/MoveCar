@@ -4,6 +4,7 @@
 import router from '@ohos.router';
 import { LevelData, Level } from '../models/GameModels';
 import { LevelStorage } from '../utils/LevelStorage';
+import { AudioManager } from '../utils/AudioManager';
 import common from '@ohos.app.ability.common';
 
 @Entry
@@ -144,7 +145,9 @@ struct LevelSelectPage {
         }
         .width(48)
         .height(48)
-        .onClick(() => router.back())
+        .onClick(() => {
+          router.back();
+        })
         
         Text('选择关卡')
           .fontSize(22)

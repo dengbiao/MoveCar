@@ -2,6 +2,79 @@
  * 开始界面
  */
 import router from '@ohos.router';
+import { AudioManager } from '../utils/AudioManager';
+
+@CustomDialog
+struct SettingsDialog {
+  controller: CustomDialogController;
+  @State musicEnabled: boolean = AudioManager.getInstance().isMusicEnabled();
+  @State soundEnabled: boolean = AudioManager.getInstance().isSoundEnabled();
+
+  build() {
+    Column({ space: 24 }) {
+      Text('游戏设置')
+        .fontSize(24)
+        .fontWeight(700)
+        .fontColor('#333333')
+        .margin({ top: 10 })
+
+      Column({ space: 16 }) {
+        // 背景音乐
+        Row() {
+          Row({ space: 12 }) {
+            Text('🎵')
+              .fontSize(24)
+            Text('背景音乐')
+              .fontSize(18)
+              .fontColor('#333333')
+          }
+          Toggle({ type: ToggleType.Switch, isOn: this.musicEnabled })
+            .selectedColor('#FF6B6B')
+            .onChange((isOn: boolean) => {
+              this.musicEnabled = isOn;
+              AudioManager.getInstance().setMusicEnabled(isOn);
+            })
+        }
+        .width('100%')
+        .justifyContent(FlexAlign.SpaceBetween)
+
+        // 音效
+        Row() {
+          Row({ space: 12 }) {
+            Text('🔊')
+              .fontSize(24)
+            Text('操作音效')
+              .fontSize(18)
+              .fontColor('#333333')
+          }
+          Toggle({ type: ToggleType.Switch, isOn: this.soundEnabled })
+            .selectedColor('#FF6B6B')
+            .onChange((isOn: boolean) => {
+              this.soundEnabled = isOn;
+              AudioManager.getInstance().setSoundEnabled(isOn);
+            })
+        }
+        .width('100%')
+        .justifyContent(FlexAlign.SpaceBetween)
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16 })
+
+      Button('关闭', { type: ButtonType.Capsule })
+        .width('60%')
+        .height(48)
+        .backgroundColor('#FF6B6B')
+        .onClick(() => {
+          this.controller.close();
+        })
+        .margin({ bottom: 10 })
+    }
+    .width('90%')
+    .padding(24)
+    .backgroundColor('#FFFFFF')
+    .borderRadius(20)
+  }
+}
 
 @Entry
 @Component
@@ -13,8 +86,17 @@ struct StartPage {
   @State titleOpacity: number = 0;
   @State titleTranslateY: number = -20;
 
+  settingsDialog: CustomDialogController = new CustomDialogController({
+    builder: SettingsDialog(),
+    autoCancel: true,
+    alignment: DialogAlignment.Center,
+    customStyle: true
+  });
+
   aboutToAppear() {
     this.startAnimations();
+    // 播放 BGM
+    AudioManager.getInstance().playBgm('bgm.mp3');
   }
 
   startAnimations() {
@@ -191,7 +273,9 @@ struct StartPage {
         .opacity(0.9)
     }
     .onClick(() => {
-      // TODO: Implement menu actions
+      if (label === '设置') {
+        this.settingsDialog.open();
+      }
     })
   }
 }

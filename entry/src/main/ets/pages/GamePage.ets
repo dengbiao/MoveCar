@@ -5,6 +5,7 @@ import router from '@ohos.router';
 import { LevelData, Level, Car, CarDirection, CarPositionInfo, CarPosition, CellPosition } from '../models/GameModels';
 import { VictoryAnimation } from '../components/VictoryAnimation';
 import { LevelStorage } from '../utils/LevelStorage';
+import { AudioManager } from '../utils/AudioManager';
 import common from '@ohos.app.ability.common';
 
 @Entry
@@ -239,6 +240,7 @@ struct GamePage {
       this.cars = [...this.cars];
       this.selectedCar = null;
       this.checkVictory();
+      AudioManager.getInstance().playSfx('move.mp3');
     }
   }
 
@@ -266,6 +268,7 @@ struct GamePage {
         // 延迟显示通关动画
         setTimeout(async () => {
           this.showVictory = true;
+          AudioManager.getInstance().playSfx('win.mp3');
           
           // 解锁下一关
           const nextLevelId = this.levelId + 1;
@@ -553,6 +556,7 @@ struct GamePage {
       this.updateGrid();
       // 强制刷新数组以触发重绘 - 必须在修改属性后
       this.cars = [...this.cars];
+      AudioManager.getInstance().playSfx('move.mp3');
       this.checkVictory();
     }
   }

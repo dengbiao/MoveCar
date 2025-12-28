@@ -6,6 +6,8 @@ import common from '@ohos.app.ability.common';
 
 const PREFERENCES_NAME = 'MoveCar_Levels';
 const KEY_UNLOCKED_LEVELS = 'unlockedLevels';
+const KEY_SOUND_ENABLED = 'soundEnabled';
+const KEY_MUSIC_ENABLED = 'musicEnabled';
 
 export class LevelStorage {
   private static preferences: dataPreferences.Preferences | null = null;
@@ -21,6 +23,40 @@ export class LevelStorage {
     } catch (error) {
       console.error('Failed to get preferences:', error);
     }
+  }
+
+  /**
+   * 获取音效是否开启
+   */
+  static async getSoundEnabled(): Promise<boolean> {
+    if (!LevelStorage.preferences) return true;
+    return await LevelStorage.preferences.get(KEY_SOUND_ENABLED, true) as boolean;
+  }
+
+  /**
+   * 设置音效是否开启
+   */
+  static async setSoundEnabled(enabled: boolean): Promise<void> {
+    if (!LevelStorage.preferences) return;
+    await LevelStorage.preferences.put(KEY_SOUND_ENABLED, enabled);
+    await LevelStorage.preferences.flush();
+  }
+
+  /**
+   * 获取背景音乐是否开启
+   */
+  static async getMusicEnabled(): Promise<boolean> {
+    if (!LevelStorage.preferences) return true;
+    return await LevelStorage.preferences.get(KEY_MUSIC_ENABLED, true) as boolean;
+  }
+
+  /**
+   * 设置背景音乐是否开启
+   */
+  static async setMusicEnabled(enabled: boolean): Promise<void> {
+    if (!LevelStorage.preferences) return;
+    await LevelStorage.preferences.put(KEY_MUSIC_ENABLED, enabled);
+    await LevelStorage.preferences.flush();
   }
 
   /**
