@@ -86,9 +86,7 @@ struct GamePage {
         levelConfig.name,
         levelConfig.cars.map((car: Car) => 
           new Car(car.id, car.x, car.y, car.length, car.direction, car.imageRes, car.isTarget, car.color)
-        ),
-        levelConfig.targetCarId
-      );
+        ));
       
       // 深拷贝车辆数组到游戏状态
       this.cars = this.currentLevel.cars.map((car: Car) => {

@@ -364,12 +364,13 @@
         }
         
         .output-header {
-            padding: 16px 20px;
+            padding: 12px 20px;
             background: var(--gray-800);
             border-bottom: 1px solid var(--gray-700);
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 10px;
         }
         
         .output-title {
@@ -626,9 +627,11 @@
         <!-- 右侧：代码输出 -->
         <div class="output-section">
             <div class="output-header">
-                <div class="output-title">ArkTS 代码</div>
+                <div class="output-title">ArkTS / JSON</div>
                 <div class="code-actions">
-                    <button class="btn btn-primary btn-small" onclick="copyCode()">📋 复制代码</button>
+                    <button class="btn btn-primary btn-small" onclick="copyCode()">📋 复制 ArkTS</button>
+                    <button class="btn btn-secondary btn-small" onclick="copyJson()">📋 复制 JSON</button>
+                    <button class="btn btn-secondary btn-small" onclick="saveAsJson()" style="background: #10b981;">💾 保存 JSON</button>
                 </div>
             </div>
             <pre id="codeOutput"></pre>
@@ -738,13 +741,17 @@
         }
         
         function updateCode() {
-            let code = `const levelCars: Car[] = [\n`;
+            let arkts = `// ArkTS Format\nconst levelCars: Car[] = [\n`;
             cars.forEach(c => {
                 const dirStr = c.direction === 0 ? 'CarDirection.HORIZONTAL' : 'CarDirection.VERTICAL';
-                code += `  new Car(${c.id}, ${c.x}, ${c.y}, ${c.length}, ${dirStr}, $r('app.media.${c.imageRes}'), ${c.isTarget}, '${c.color}'),\n`;
+                arkts += `  new Car(${c.id}, ${c.x}, ${c.y}, ${c.length}, ${dirStr}, $r('app.media.${c.imageRes}'), ${c.isTarget}, '${c.color}'),\n`;
             });
-            code += `];\nlevels.push(new Level(NEXT_ID, '新关卡', levelCars, 10));`;
-            document.getElementById('codeOutput').innerText = code;
+            arkts += `];\nlevels.push(new Level(NEXT_ID, '新关卡', levelCars, 10));`;
+            
+            const jsonData = JSON.stringify(generateLevelData(), null, 2);
+            const displayCode = `${arkts}\n\n// --------------------------\n// JSON Format\n${jsonData}`;
+            
+            document.getElementById('codeOutput').innerText = displayCode;
         }
         
         // 背景调整状态
@@ -1042,6 +1049,55 @@
             navigator.clipboard.writeText(text).then(() => {
                 alert('✅ 代码已复制到剪贴板！');
             });
+        }
+
+        function copyJson() {
+            if (cars.length === 0) {
+                alert('⚠️ 棋盘是空的！');
+                return;
+            }
+            const levelData = generateLevelData();
+            navigator.clipboard.writeText(JSON.stringify(levelData, null, 2)).then(() => {
+                alert('✅ JSON 已复制到剪贴板！');
+            });
+        }
+
+        function generateLevelData() {
+            return {
+                id: 0,
+                name: "新关卡",
+                cars: cars.map(c => ({
+                    id: c.id,
+                    x: c.x,
+                    y: c.y,
+                    length: c.length,
+                    direction: c.direction,
+                    imageRes: c.imageRes,
+                    isTarget: c.isTarget,
+                    color: c.color
+                })),
+                minSteps: 10
+            };
+        }
+
+        function saveAsJson() {
+            if (cars.length === 0) {
+                alert('⚠️ 棋盘是空的，无法保存！');
+                return;
+            }
+
+            const levelData = generateLevelData();
+            const blob = new Blob([JSON.stringify(levelData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `level_data_${Date.now()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            console.log('✅ 关卡 JSON 已保存');
         }
         
         function clearAll() {

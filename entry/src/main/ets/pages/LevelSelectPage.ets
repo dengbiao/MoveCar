@@ -29,7 +29,7 @@ struct LevelSelectPage {
       if (realLevel) {
         allLevels.push(realLevel);
       } else {
-        allLevels.push(new Level(i, `关卡 ${i}`, [], 0));
+        allLevels.push(new Level(i, `关卡 ${i}`, []));
       }
     }
     this.levels = allLevels;
