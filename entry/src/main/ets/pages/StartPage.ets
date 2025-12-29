@@ -29,7 +29,7 @@ struct SettingsDialog {
               .fontColor('#333333')
           }
           Toggle({ type: ToggleType.Switch, isOn: this.musicEnabled })
-            .selectedColor('#FF6B6B')
+            .selectedColor('#4FACFE')
             .onChange((isOn: boolean) => {
               this.musicEnabled = isOn;
               AudioManager.getInstance().setMusicEnabled(isOn);
@@ -48,7 +48,7 @@ struct SettingsDialog {
               .fontColor('#333333')
           }
           Toggle({ type: ToggleType.Switch, isOn: this.soundEnabled })
-            .selectedColor('#FF6B6B')
+            .selectedColor('#4FACFE')
             .onChange((isOn: boolean) => {
               this.soundEnabled = isOn;
               AudioManager.getInstance().setSoundEnabled(isOn);
@@ -63,7 +63,7 @@ struct SettingsDialog {
       Button('关闭', { type: ButtonType.Capsule })
         .width('60%')
         .height(48)
-        .backgroundColor('#FF6B6B')
+        .backgroundColor('#4FACFE')
         .onClick(() => {
           this.controller.close();
         })
@@ -141,13 +141,13 @@ struct StartPage {
 
   build() {
     Stack() {
-      // 背景 - 渐变背景
+      // 背景 - 渐变背景 (采用更高级的蓝紫色调)
       Column()
         .width('100%')
         .height('100%')
         .linearGradient({
           angle: 135,
-          colors: [['#FF6B6B', 0], ['#4ECDC4', 1]]
+          colors: [['#667eea', 0], ['#764ba2', 1]]
         })
 
       // 装饰性背景小车
@@ -171,15 +171,11 @@ struct StartPage {
         // 游戏 Logo / 装饰
         Column() {
           Stack() {
-            Circle({ width: 140, height: 140 })
-              .fill('#FFFFFF30')
-              .blur(10)
-            
             Image($r('app.media.1_2_10'))
-              .width(150)
-              .height(150)
+              .width(180)
+              .height(180)
               .objectFit(ImageFit.Contain)
-              .shadow({ radius: 20, color: '#00000020', offsetY: 10 })
+              .shadow({ radius: 30, color: '#00000030', offsetY: 15 })
           }
           .margin({ bottom: $r('app.float.spacing_l') })
         }
@@ -214,17 +210,17 @@ struct StartPage {
         Column({ space: 24 }) {
           // 开始按钮
           Button('开始挑战', { type: ButtonType.Capsule, stateEffect: true })
-            .width(240)
-            .height(64)
-            .backgroundColor(this.playButtonPressed ? '#E05E5E' : '#FF6B6B')
-            .fontSize(24)
-            .fontWeight(600)
+            .width(260)
+            .height(72)
+            .backgroundColor(this.playButtonPressed ? '#3D84FF' : '#4FACFE')
+            .fontSize(26)
+            .fontWeight(700)
             .fontColor('#FFFFFF')
-            .borderRadius($r('app.float.radius_l'))
+            .borderRadius(36)
             .shadow({
-              radius: 16,
-              color: '#FF6B6B40',
-              offsetY: 8
+              radius: 20,
+              color: '#4FACFE40',
+              offsetY: 10
             })
             .scale({ x: this.playButtonPressed ? 0.95 : 1.0, y: this.playButtonPressed ? 0.95 : 1.0 })
             .onTouch((event: TouchEvent) => {
@@ -237,46 +233,42 @@ struct StartPage {
                 }
               }
             })
-
-          // 底部辅助按钮
-          Row({ space: 48 }) {
-            this.MenuIcon('⚙️', '设置')
-            this.MenuIcon('🏆', '排行')
-            this.MenuIcon('ℹ️', '关于')
-          }
-          .margin({ top: 40 })
         }
       }
       .width('100%')
       .height('100%')
       .justifyContent(FlexAlign.Center)
+
+      // 顶部设置按钮
+      Button({ type: ButtonType.Normal }) {
+        Image($r('app.media.ic_settings'))
+          .width(26)
+          .height(26)
+          .fillColor('#E6FFFFFF') // 90% 不透明度的白色，更具系统质感
+      }
+      .width(44)
+      .height(44)
+      .backgroundColor(Color.Transparent)
+      .borderRadius(8)
+      .position({ x: '100%', y: 0 })
+      .markAnchor({ x: '100%', y: 0 })
+      .offset({ x: -20, y: 56 }) 
+      .onClick(() => {
+        this.settingsDialog.open();
+      })
+      .stateStyles({
+        pressed: {
+          .backgroundColor('#1AFFFFFF') // 极轻微的背景反馈
+          .scale({ x: 0.95, y: 0.95 })
+        },
+        normal: {
+          .backgroundColor(Color.Transparent)
+          .scale({ x: 1, y: 1 })
+        }
+      })
     }
     .width('100%')
     .height('100%')
-  }
-
-  @Builder
-  MenuIcon(icon: string, label: string) {
-    Column({ space: 8 }) {
-      Stack() {
-        Circle({ width: 56, height: 56 })
-          .fill('#FFFFFF20')
-        Text(icon)
-          .fontSize(24)
-      }
-      .shadow({ radius: 8, color: '#00000010', offsetY: 2 })
-      
-      Text(label)
-        .fontSize(14)
-        .fontWeight(400)
-        .fontColor('#FFFFFF')
-        .opacity(0.9)
-    }
-    .onClick(() => {
-      if (label === '设置') {
-        this.settingsDialog.open();
-      }
-    })
   }
 }
 
