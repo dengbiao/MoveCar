@@ -460,7 +460,7 @@ export class LevelData {
         new Car(9, 1, 3, 3, CarDirection.VERTICAL, $r('app.media.1_3_4'), false, '#8b5cf6'),
     ],
     [
-new Car(10, 3, 1, 2, CarDirection.VERTICAL, $r('app.media.1_2_10'), true, '#fbbf24'),
+  new Car(10, 3, 1, 2, CarDirection.VERTICAL, $r('app.media.1_2_10'), true, '#fbbf24'),
   new Car(2, 0, 0, 2, CarDirection.VERTICAL, $r('app.media.1_2_2'), false, '#8b5cf6'),
   new Car(3, 0, 3, 2, CarDirection.VERTICAL, $r('app.media.1_2_3'), false, '#3b82f6'),
   new Car(4, 3, 5, 2, CarDirection.HORIZONTAL, $r('app.media.1_2_4'), false, '#f59e0b'),
